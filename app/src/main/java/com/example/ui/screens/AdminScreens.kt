@@ -72,12 +72,15 @@ import com.example.ui.PaseaData
 import com.example.ui.components.BadgeTone
 import com.example.ui.components.BannerStrip
 import com.example.ui.components.DateBadgeBox
+import com.example.ui.components.InteractiveSevenDayBarChart
 import com.example.ui.components.KpiTile
+import com.example.ui.components.MonthlyRevenueInteractiveChartCard
 import com.example.ui.components.PaseaCard
 import com.example.ui.components.SimpleDropdownField
 import com.example.ui.components.SmartAvatar
 import com.example.ui.components.SmartPhotoContent
 import com.example.ui.components.StatusBadge
+import com.example.ui.components.WalkerPerformanceInteractiveChartCard
 import com.example.ui.theme.LocalPaseaColors
 import java.util.Calendar
 import java.util.Locale
@@ -209,11 +212,15 @@ fun AdminDashboardScreen(
             )
         }
 
+        MonthlyRevenueInteractiveChartCard(data = data)
+
+        WalkerPerformanceInteractiveChartCard(data = data)
+
         PaseaCard {
             Text("Paseos últimos 7 días", style = MaterialTheme.typography.titleLarge)
             Text("Cantidad de paseos completados por día.", style = MaterialTheme.typography.bodySmall, color = sem.inkMuted)
             Spacer(Modifier.height(12.dp))
-            SevenDayBarChart(st.last7Days)
+            InteractiveSevenDayBarChart(st.last7Days)
         }
 
         PaseaCard {
@@ -323,63 +330,6 @@ fun AdminDashboardScreen(
                 OutlinedButton(onClick = { onNavigateAdminTab(AdminTab.FOTOS) }) {
                     Text("Galería")
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SevenDayBarChart(days: List<Pair<String, Int>>) {
-    val sem = LocalPaseaColors.current
-    val maxVal = max(1, days.maxOfOrNull { it.second } ?: 1)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(148.dp)
-            .padding(top = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Bottom
-    ) {
-        days.forEach { (label, value) ->
-            val ratio = (value.toFloat() / maxVal).coerceIn(0.05f, 1f)
-            Column(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Bottom
-            ) {
-                if (value > 0) {
-                    Text(
-                        value.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Spacer(Modifier.height(4.dp))
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.BottomCenter
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.62f)
-                            .fillMaxHeight(if (value == 0) 0.04f else ratio)
-                            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(sem.seaGradientEnd, MaterialTheme.colorScheme.primary)
-                                )
-                            )
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    label,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = sem.inkMuted,
-                    fontSize = 11.sp
-                )
             }
         }
     }
@@ -834,6 +784,10 @@ fun AdminStatsScreen(
             )
         }
 
+        MonthlyRevenueInteractiveChartCard(data = data)
+
+        WalkerPerformanceInteractiveChartCard(data = data)
+
         PaseaCard {
             Text("Clientes por plan", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(10.dp))
@@ -872,7 +826,7 @@ fun AdminStatsScreen(
         PaseaCard {
             Text("Paseos últimos 7 días", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(10.dp))
-            SevenDayBarChart(st.last7Days)
+            InteractiveSevenDayBarChart(st.last7Days)
         }
     }
 }

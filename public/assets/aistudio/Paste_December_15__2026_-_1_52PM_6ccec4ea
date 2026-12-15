@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PaseaCosta · Paseos diarios para tu perro en toda Colombia</title>
+<meta name="description" content="PaseaCosta: paseos diarios para tu perro con paseadores verificados en toda Colombia. Panel de control profesional para gestionar clientes, empleados, paseos, fotos, estadísticas y avisos.">
+<meta name="theme-color" content="#F7F9FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B1518" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Bricolage+Grotesque:wght@600;700;800&display=swap">
+<script>
+try{var saved=JSON.parse(localStorage.getItem("paseacosta.v5")||"{}");if(saved&&(saved.theme==="light"||saved.theme==="dark")){document.documentElement.setAttribute("data-theme",saved.theme);}}catch(e){}
+</script>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+:root{
+  --bg:#F4F8FA;--surface:#FFFFFF;--surface-2:#EEF4F7;
+  --ink:#0F242B;--ink-2:#334E57;--mut:#64748B;
+  --sea:#0B5D75;--sea-2:#0E8FA8;--sea-glow:rgba(11,93,117,.35);
+  --on-sea:#FFFFFF;
+  --sun:#F5A623;--sun-2:#FFC15E;--sun-ink:#3D2A00;
+  --line:#E2E8EC;--line-2:#CBD5DC;
+  --ok:#047857;--ok-bg:#D1FAE5;--ok-glow:rgba(4,120,87,.28);
+  --danger:#B91C1C;--danger-bg:#FEE2E2;
+  --warn:#B45309;--warn-bg:#FEF3C7;
+  --radius:10px;--radius-lg:14px;
+  --shadow-sm:0 1px 2px rgba(15,36,43,.05);
+  --shadow:0 1px 2px rgba(15,36,43,.06),0 8px 24px -16px rgba(15,36,43,.3);
+  --shadow-lg:0 4px 12px rgba(15,36,43,.08),0 20px 48px -20px rgba(15,36,43,.35);
+  --shadow-glow:0 8px 28px -10px var(--sea-glow);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0B1518;--surface:#122026;--surface-2:#1A2C33;
+    --ink:#E8F1F3;--ink-2:#B5C7CD;--mut:#7F97A0;
+    --sea:#5CC3DE;--sea-2:#7AD4EC;--sea-glow:rgba(92,195,222,.35);
+    --on-sea:#05222B;
+    --sun:#F5A623;--sun-2:#FFC15E;--sun-ink:#1A1200;
+    --line:#1F333A;--line-2:#2C4650;
+    --ok:#34D399;--ok-bg:#0F2E24;--ok-glow:rgba(52,211,153,.28);
+    --danger:#F87171;--danger-bg:#2A1414;
+    --warn:#FBBF24;--warn-bg:#2A2005;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.5);
+    --shadow:0 1px 2px rgba(0,0,0,.55),0 8px 24px -16px rgba(0,0,0,.8);
+    --shadow-lg:0 4px 12px rgba(0,0,0,.6),0 20px 48px -20px rgba(0,0,0,.9);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0B1518;--surface:#122026;--surface-2:#1A2C33;
+  --ink:#E8F1F3;--ink-2:#B5C7CD;--mut:#7F97A0;
+  --sea:#5CC3DE;--sea-2:#7AD4EC;--sea-glow:rgba(92,195,222,.35);
+  --on-sea:#05222B;
+  --sun:#F5A623;--sun-2:#FFC15E;--sun-ink:#1A1200;
+  --line:#1F333A;--line-2:#2C4650;
+  --ok:#34D399;--ok-bg:#0F2E24;--ok-glow:rgba(52,211,153,.28);
+  --danger:#F87171;--danger-bg:#2A1414;
+  --warn:#FBBF24;--warn-bg:#2A2005;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.5);
+  --shadow:0 1px 2px rgba(0,0,0,.55),0 8px 24px -16px rgba(0,0,0,.8);
+  --shadow-lg:0 4px 12px rgba(0,0,0,.6),0 20px 48px -20px rgba(0,0,0,.9);
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);-webkit-font-smoothing:antialiased;overflow-x:hidden;position:relative}
+body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(70px);opacity:.5;pointer-events:none;z-index:-1;will-change:transform}
+body::before{width:340px;height:340px;background:radial-gradient(circle,var(--sea-glow),transparent 70%);top:-100px;left:-120px;animation:orbFloat 18s ease-in-out infinite}
+body::after{width:280px;height:280px;background:radial-gradient(circle,rgba(245,166,35,.22),transparent 70%);top:40vh;right:-120px;animation:orbFloat 22s ease-in-out infinite reverse}
+@keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,-30px) scale(1.1)}}
+h1,h2,h3,h4{font-family:'Bricolage Grotesque',Georgia,serif;font-weight:700;line-height:1.15;margin:0;letter-spacing:-.01em}
+h2{font-size:1.15rem;font-weight:700}
+h3{font-size:.98rem;font-weight:600}
+:focus-visible{outline:2px solid var(--sea);outline-offset:2px;border-radius:4px}
+main:focus{outline:none}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:absolute;left:16px;top:-70px;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-weight:600;z-index:80;text-decoration:none}
+.skip:focus{top:12px}
+.w{max-width:900px;margin:0 auto;padding:0 16px 56px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 8px;position:sticky;top:0;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);z-index:30;border-bottom:1px solid transparent;transition:border-color .2s}
+.brand{display:inline-flex;align-items:center;gap:8px;font-family:'Bricolage Grotesque',Georgia,serif;font-weight:800;font-size:1.1rem;color:var(--ink);letter-spacing:-.02em}
+.brand .mark{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--sea),var(--sea-2));display:grid;place-items:center;color:#fff;font-weight:800;font-size:.8rem;box-shadow:0 4px 12px -4px var(--sea-glow);transition:transform .2s}
+.brand:hover .mark{transform:rotate(-8deg) scale(1.05)}
+.top-actions{display:flex;align-items:center;gap:6px}
+.iconbtn{width:38px;height:38px;display:inline-grid;place-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--ink);cursor:pointer;position:relative;transition:border-color .15s,background .15s,transform .12s,box-shadow .15s}
+.iconbtn:hover{border-color:var(--sea);background:var(--surface-2);transform:translateY(-1px);box-shadow:0 4px 12px -4px var(--sea-glow)}
+.iconbtn:active{transform:translateY(0)}
+.iconbtn.lock{color:var(--mut)}
+.iconbtn.lock.unlocked{color:var(--ok);border-color:var(--ok);box-shadow:0 0 0 3px var(--ok-glow)}
+.iconbtn .badge-count{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;background:linear-gradient(135deg,var(--sun),var(--sun-2));color:var(--sun-ink);border-radius:99px;font:700 .64rem Inter,sans-serif;display:grid;place-items:center;border:2px solid var(--bg);animation:badgePop .3s ease}
+@keyframes badgePop{from{transform:scale(0)}to{transform:scale(1)}}
+.iconbtn svg{width:18px;height:18px}
+/* === HERO === */
+.hero{padding:36px 0 30px;border-bottom:1px solid var(--line);margin-bottom:24px;position:relative}
+.hero-kicker{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;color:var(--sea);background:color-mix(in srgb,var(--sea) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--sea) 20%,var(--line));padding:5px 12px;border-radius:99px;margin-bottom:14px;animation:fadeUp .4s ease both}
+.hero-kicker::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-glow);animation:pulse 1.6s ease-in-out infinite}
+.hero h1{font-size:clamp(1.65rem,4.8vw,2.4rem);color:var(--ink);max-width:24ch;letter-spacing:-.025em;animation:fadeUp .45s ease .05s both;background:linear-gradient(135deg,var(--ink) 40%,var(--sea) 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{color:var(--ink-2);max-width:56ch;margin:12px 0 0;font-size:1rem;animation:fadeUp .45s ease .1s both}
+.hero-art{position:relative;margin-top:24px;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow-lg);background:#BFE7F2;animation:fadeUp .5s ease .18s both;isolation:isolate}
+.hero-art svg{display:block;width:100%;height:auto}
+.hero-art::after{content:"";position:absolute;inset:0;border-radius:18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);pointer-events:none}
+.hero-pill{position:absolute;display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid color-mix(in srgb,var(--surface) 55%,var(--line));color:var(--ink);font:600 .74rem Inter,sans-serif;padding:6px 11px;border-radius:99px;box-shadow:0 4px 14px -4px rgba(15,36,43,.35);animation:pillFloat 4s ease-in-out infinite;z-index:2}
+.hero-pill.p1{top:12px;left:12px}
+.hero-pill.p2{top:12px;right:12px;animation-delay:.8s}
+.hero-pill.p3{bottom:12px;left:12px;animation-delay:1.6s}
+@keyframes pillFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:20px;padding-top:20px;border-top:1px solid var(--line);animation:fadeUp .45s ease .22s both}
+.hstat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .2s,box-shadow .2s,border-color .2s}
+.hstat:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--sea) 35%,var(--line))}
+.hicon{font-size:1.15rem;line-height:1}
+.hstat strong{font:800 1.2rem 'Bricolage Grotesque',Georgia,serif;color:var(--sea);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.hstat span{font-size:.68rem;color:var(--mut);font-weight:500}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;animation:fadeUp .45s ease .26s both}
+.hero-cta .btn{padding:12px 20px;font-size:.94rem}
+/* === TABS === */
+nav[role="tablist"]{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:20px;overflow-x:auto;scrollbar-width:none;position:sticky;top:60px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:25}
+nav[role="tablist"]::-webkit-scrollbar{display:none}
+nav button{background:none;border:0;border-bottom:2px solid transparent;padding:11px 14px;font:600 .88rem Inter,sans-serif;color:var(--mut);cursor:pointer;white-space:nowrap;transition:color .15s,border-color .15s,transform .15s;position:relative}
+nav button:hover{color:var(--ink);transform:translateY(-1px)}
+nav button[aria-selected="true"]{color:var(--ink);border-color:var(--sea)}
+nav button[aria-selected="true"]::before{content:"";position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);width:22px;height:2px;background:var(--sea);border-radius:2px;box-shadow:0 0 8px var(--sea-glow)}
+nav.admin-nav button[aria-selected="true"]{border-color:var(--sun)}
+nav.admin-nav button[aria-selected="true"]::before{background:var(--sun);box-shadow:0 0 8px rgba(245,166,35,.5)}
+/* === CARDS === */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:20px;margin-bottom:14px;position:relative;transition:border-color .2s,box-shadow .2s,transform .2s}
+.card:hover{border-color:color-mix(in srgb,var(--sea) 30%,var(--line));box-shadow:var(--shadow)}
+.note{color:var(--mut);font-size:.85rem;margin:6px 0 0}
+.empty{color:var(--mut);margin:6px 0 0;font-size:.9rem}
+.err{color:var(--danger);font-size:.82rem;margin:6px 0 0;font-weight:600;animation:shake .3s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.warn{color:var(--warn)}
+.banner{display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:space-between;align-items:center;background:linear-gradient(135deg,var(--surface) 0%,color-mix(in srgb,var(--sea) 4%,var(--surface)) 100%);border:1px solid var(--line);border-left:3px solid var(--sea);border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;box-shadow:var(--shadow-sm);transition:box-shadow .2s,transform .2s}
+.banner:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
+.banner.admin{border-left-color:var(--sun);background:linear-gradient(135deg,var(--surface) 0%,color-mix(in srgb,var(--sun) 5%,var(--surface)) 100%)}
+.banner strong{font-size:.92rem}
+.banner .note{margin:0}
+/* === BUTTONS === */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--ink);color:var(--bg);border:0;border-radius:9px;padding:10px 18px;font:600 .9rem Inter,sans-serif;cursor:pointer;text-decoration:none;transition:transform .08s,opacity .15s,background .15s,box-shadow .2s;position:relative;overflow:hidden}
+.btn:hover{opacity:.92;box-shadow:0 6px 16px -6px rgba(15,36,43,.4)}
+.btn:active{transform:translateY(1px) scale(.98)}
+.btn[disabled]{opacity:.4;cursor:not-allowed;box-shadow:none}
+.btn.primary{background:linear-gradient(135deg,var(--sea),var(--sea-2));color:var(--on-sea);box-shadow:0 4px 14px -6px var(--sea-glow)}
+.btn.primary:hover{box-shadow:0 8px 22px -8px var(--sea-glow)}
+.btn.sun{background:linear-gradient(135deg,var(--sun),var(--sun-2));color:var(--sun-ink);box-shadow:0 4px 14px -6px rgba(245,166,35,.45)}
+.btn.sun:hover{box-shadow:0 8px 22px -8px rgba(245,166,35,.55)}
+.btn.alt{background:var(--surface);border:1px solid var(--line-2);color:var(--ink)}
+.btn.alt:hover{background:var(--surface-2);opacity:1;border-color:var(--sea)}
+.btn.alt.danger{color:var(--danger)}
+.btn.alt.danger:hover{border-color:var(--danger);background:var(--danger-bg)}
+.btn.small{padding:7px 13px;font-size:.82rem}
+.btn.block{width:100%}
+.btn.xs{padding:4px 10px;font-size:.76rem;border-radius:7px}
+.btn .ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.4);transform:scale(0);animation:rippleAnim .55s ease-out;pointer-events:none}
+.btn.alt .ripple,.btn.sun .ripple{background:rgba(11,93,117,.28)}
+@keyframes rippleAnim{to{transform:scale(3.5);opacity:0}}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+/* === PLANS === */
+.cyclebar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:16px}
+.cyclebar .note{margin:0}
+.switch{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px;box-shadow:var(--shadow-sm)}
+.switch button{border:0;background:none;padding:7px 14px;border-radius:7px;font:600 .82rem Inter,sans-serif;color:var(--mut);cursor:pointer;transition:background .2s,color .2s,transform .15s}
+.switch button:hover{color:var(--ink)}
+.switch button[aria-pressed="true"]{background:linear-gradient(135deg,var(--ink),color-mix(in srgb,var(--ink) 80%,var(--sea)));color:var(--bg);box-shadow:0 4px 10px -4px rgba(15,36,43,.4)}
+.plans{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:20px}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:18px;display:flex;flex-direction:column;position:relative;transition:border-color .2s,box-shadow .25s,transform .2s;overflow:hidden}
+.plan::before{content:"";position:absolute;inset:0;border-radius:var(--radius-lg);padding:1px;background:linear-gradient(135deg,transparent,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .25s;pointer-events:none}
+.plan:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-color:transparent}
+.plan:hover::before{opacity:1;background:linear-gradient(135deg,var(--sea),var(--sea-2),var(--sun))}
+.plan.top{border-color:var(--sea);box-shadow:0 4px 18px -8px var(--sea-glow)}
+.plan.top::after{content:"";position:absolute;top:0;right:0;width:80px;height:80px;background:radial-gradient(circle at top right,var(--sea-glow),transparent 70%);pointer-events:none}
+.plan-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;min-height:22px;position:relative;z-index:1}
+.plan-name{font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.plan-tag{font-size:.66rem;font-weight:700;background:linear-gradient(135deg,var(--sun),var(--sun-2));color:var(--sun-ink);padding:3px 9px;border-radius:99px;text-transform:uppercase;letter-spacing:.04em;box-shadow:0 3px 8px -3px rgba(245,166,35,.5)}
+.plan-tag.current{background:linear-gradient(135deg,var(--ok),color-mix(in srgb,var(--ok) 70%,var(--sea)));color:#fff;box-shadow:0 3px 8px -3px var(--ok-glow)}
+.plan-price{display:flex;align-items:baseline;gap:2px;margin-bottom:4px;position:relative;z-index:1}
+.plan-price strong{font:800 1.7rem 'Bricolage Grotesque',Georgia,serif;color:var(--ink);letter-spacing:-.03em;line-height:1}
+.plan-price span{font-size:.78rem;color:var(--mut);font-weight:500}
+.plan-per{font-size:.76rem;color:var(--mut);margin:0 0 14px;position:relative;z-index:1}
+.plan-feats{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:7px;flex:1;position:relative;z-index:1}
+.plan-feats li{font-size:.82rem;color:var(--ink-2);display:flex;align-items:flex-start;gap:7px;line-height:1.4}
+.plan-feats li::before{content:"✓";flex:none;width:15px;height:15px;background:linear-gradient(135deg,var(--ok),color-mix(in srgb,var(--ok) 70%,var(--sea)));border-radius:50%;margin-top:1px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.62rem;font-weight:800;font-family:Inter;box-shadow:0 2px 5px -1px var(--ok-glow)}
+.plan-billed{font-size:.74rem;color:var(--mut);margin:0 0 12px}
+.plan .btn{width:100%;padding:10px 12px;font-size:.88rem}
+/* === TRUST & TESTIMONIALS === */
+.trust{list-style:none;display:flex;flex-wrap:wrap;gap:7px;padding:0;margin:0 0 20px}
+.trust li{background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:6px 13px;font-size:.78rem;color:var(--ink-2);display:inline-flex;align-items:center;gap:7px;font-weight:500;transition:transform .18s,border-color .18s,box-shadow .18s}
+.trust li:hover{transform:translateY(-2px);border-color:var(--sea);box-shadow:0 4px 12px -4px var(--sea-glow)}
+.trust li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 2px var(--ok-glow)}
+.testimonials{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.testimonial{background:linear-gradient(135deg,var(--surface-2) 0%,color-mix(in srgb,var(--sea) 4%,var(--surface-2)) 100%);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:8px;border:1px solid transparent;transition:border-color .2s,transform .2s}
+.testimonial:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--sea) 25%,transparent)}
+.testimonial .stars{color:var(--sun);font-size:.9rem;letter-spacing:2px;text-shadow:0 0 8px rgba(245,166,35,.4)}
+.testimonial p{margin:0;font-size:.88rem;line-height:1.55;color:var(--ink-2)}
+.testimonial .who{display:flex;align-items:center;gap:9px;margin-top:6px}
+.testimonial .who-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--sea),var(--sea-2));border:0;display:grid;place-items:center;font:700 .82rem 'Bricolage Grotesque',Georgia,serif;color:#fff;flex:none;box-shadow:0 3px 8px -3px var(--sea-glow)}
+.testimonial .who strong{font-size:.84rem}
+.testimonial .who span{font-size:.74rem;color:var(--mut);display:block}
+/* === FAQ === */
+details{border-top:1px solid var(--line);padding:12px 0;transition:background .2s}
+details:first-of-type{border-top:0;padding-top:2px}
+summary{cursor:pointer;font-weight:600;font-size:.92rem;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;transition:color .15s}
+summary:hover{color:var(--sea)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-weight:700;color:var(--sea);font-size:1.1rem;line-height:1;transition:transform .25s ease;display:inline-block}
+details[open] summary::after{content:"−";transform:rotate(180deg)}
+details p{color:var(--mut);margin:10px 0 0;font-size:.88rem;line-height:1.6;animation:fadeUp .2s ease}
+/* === FORMS === */
+label{display:block;font-weight:600;font-size:.84rem;margin:14px 0 6px;color:var(--ink-2)}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line-2);border-radius:9px;background:var(--surface);color:var(--ink);font:400 .92rem Inter,sans-serif;transition:border-color .15s,box-shadow .15s,background .15s}
+input:hover,select:hover,textarea:hover{border-color:var(--mut)}
+input:focus,select:focus,textarea:focus{border-color:var(--sea);box-shadow:0 0 0 3px var(--sea-glow);outline:none}
+input::placeholder,textarea::placeholder{color:var(--mut);opacity:.75}
+input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 3px var(--danger-bg)}
+textarea{resize:vertical;min-height:80px}
+.row{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+label.check{display:flex;align-items:center;gap:9px;font-weight:500;font-size:.9rem;margin:16px 0 0;cursor:pointer}
+label.check input{width:17px;height:17px;accent-color:var(--sea);flex:none;margin:0;cursor:pointer}
+/* === AVATARS === */
+.avatar{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--sea),var(--sea-2));color:#fff;display:grid;place-items:center;font:700 1rem 'Bricolage Grotesque',Georgia,serif;flex:none;overflow:hidden;position:relative;box-shadow:0 4px 10px -4px var(--sea-glow)}
+.avatar::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.2);pointer-events:none}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar.sm{width:34px;height:34px;font-size:.82rem}
+.avatar.lg{width:68px;height:68px;font-size:1.4rem}
+.pethead{display:flex;gap:14px;align-items:center}
+.pethead h2{margin:0}
+.facts{display:grid;gap:10px;margin:16px 0 0;padding:0}
+.facts>div{display:grid;grid-template-columns:110px 1fr;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.facts dt{color:var(--mut);font-size:.82rem;font-weight:600}
+.facts dd{margin:0;font-size:.9rem;overflow-wrap:anywhere}
+/* === STEPS === */
+.steps{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:9px;counter-reset:s}
+.steps li{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:10px;padding:11px 14px;counter-increment:s;transition:border-color .2s,background .2s,transform .18s}
+.steps li:hover{border-color:var(--sea);background:var(--surface-2);transform:translateX(2px)}
+.steps li::before{content:counter(s);width:24px;height:24px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-weight:700;font-size:.8rem;color:var(--mut);flex:none;transition:background .2s,color .2s}
+.steps li.ok::before{content:"✓";background:linear-gradient(135deg,var(--ok),color-mix(in srgb,var(--ok) 70%,var(--sea)));color:#fff;box-shadow:0 3px 8px -3px var(--ok-glow)}
+.steps li>div{flex:1;min-width:0}
+.steps li strong{display:block;font-size:.9rem}
+.steps li .note{display:block;margin:2px 0 0;font-size:.78rem}
+/* === PROGRESS + BADGES === */
+.planhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.planhead h2{margin:0}
+.credits{margin:14px 0 0;font-size:.92rem}
+.credits strong{font:800 1.5rem 'Bricolage Grotesque',Georgia,serif;color:var(--sea);letter-spacing:-.02em}
+.bar{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:10px 0 8px;position:relative}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--sea),var(--sea-2),var(--sea));background-size:200% 100%;transition:width .5s cubic-bezier(.4,0,.2,1);animation:shimmer 2.4s ease-in-out infinite;border-radius:99px;box-shadow:0 0 12px var(--sea-glow)}
+@keyframes shimmer{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap;transition:transform .15s}
+.badge.ok{background:linear-gradient(135deg,var(--ok-bg),color-mix(in srgb,var(--ok) 12%,var(--ok-bg)));color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 25%,transparent)}
+.badge.danger{background:var(--danger-bg);color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 25%,transparent)}
+.badge.warn{background:var(--warn-bg);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 25%,transparent)}
+.badge.live{background:linear-gradient(135deg,var(--ok-bg),color-mix(in srgb,var(--ok) 15%,var(--ok-bg)));color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}
+.badge.live::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 1.4s ease-in-out infinite;box-shadow:0 0 0 0 currentColor}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.15)}}
+/* === WALKS === */
+.walk{display:flex;align-items:center;gap:12px;padding:14px 4px;border-radius:10px;transition:background .18s,padding .18s}
+.walk:hover{background:var(--surface-2);padding-left:10px;padding-right:10px}
+.walk+.walk{border-top:1px solid var(--line)}
+.datebox{width:44px;flex:none;display:grid;justify-items:center;background:linear-gradient(135deg,var(--surface-2),color-mix(in srgb,var(--sea) 6%,var(--surface-2)));border-radius:9px;padding:6px 0;line-height:1.05;border:1px solid var(--line);transition:transform .18s,box-shadow .18s}
+.walk:hover .datebox{transform:scale(1.05);box-shadow:0 4px 10px -4px var(--sea-glow)}
+.dnum{font:800 1.05rem 'Bricolage Grotesque',Georgia,serif;color:var(--ink)}
+.dmon{font-size:.64rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:600}
+.walkmain{flex:1;min-width:0}
+.walktitle{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.walkmain strong{font-size:.92rem}
+.walkmain .note{display:block;margin:3px 0 0;font-size:.78rem}
+.walk.past .datebox,.walk.past .walkmain{opacity:.68}
+.walk-actions{display:flex;flex-direction:column;gap:6px;flex:none}
+.rate{display:flex;align-items:center;gap:4px;margin-top:8px}
+.rate .note{margin:0;font-size:.74rem}
+.rate button{background:none;border:0;font-size:1.05rem;color:var(--line-2);cursor:pointer;padding:2px;line-height:1;transition:transform .15s,color .15s}
+.rate button:hover{transform:scale(1.25);color:var(--sun)}
+.rate button.on{color:var(--sun);text-shadow:0 0 8px rgba(245,166,35,.5)}
+.photo-strip{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.photo-thumb{width:48px;height:48px;border-radius:8px;object-fit:cover;border:1px solid var(--line);cursor:pointer;background:var(--surface-2);display:block;transition:transform .18s,box-shadow .18s,border-color .18s}
+.photo-thumb:hover{transform:scale(1.08) rotate(-1deg);border-color:var(--sea);box-shadow:0 6px 16px -6px var(--sea-glow)}
+/* === MODALS === */
+.modal{position:fixed;inset:0;background:rgba(15,36,43,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;z-index:90;padding:16px;animation:fade .2s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal-card{background:var(--surface);border-radius:var(--radius-lg);width:100%;max-width:440px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 64px -16px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.05);animation:slideUp .25s cubic-bezier(.4,0,.2,1)}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,var(--surface) 0%,color-mix(in srgb,var(--sea) 4%,var(--surface)) 100%)}
+.modal-head strong{display:block;font-size:.98rem}
+.modal-head .note{margin:2px 0 0;font-size:.78rem}
+.closebtn{background:none;border:0;color:var(--mut);cursor:pointer;padding:4px;border-radius:8px;width:30px;height:30px;display:grid;place-items:center;flex:none;transition:background .15s,color .15s,transform .15s}
+.closebtn:hover{background:var(--surface-2);color:var(--ink);transform:rotate(90deg)}
+.modal-body{padding:20px;overflow-y:auto;flex:1}
+.modal-foot{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+/* === CHAT === */
+.chat-msgs{padding:16px 20px;overflow-y:auto;flex:1;min-height:200px;max-height:380px;display:flex;flex-direction:column;gap:9px;background:var(--surface-2)}
+.msg{max-width:82%;padding:9px 13px;border-radius:16px;font-size:.88rem;line-height:1.45;word-wrap:break-word;animation:msgIn .22s ease both}
+@keyframes msgIn{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.msg.walker{background:var(--surface);align-self:flex-start;border-bottom-left-radius:5px;border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.msg.me{background:linear-gradient(135deg,var(--sea),var(--sea-2));color:#fff;align-self:flex-end;border-bottom-right-radius:5px;box-shadow:0 4px 12px -4px var(--sea-glow)}
+.msg time{display:block;font-size:.64rem;opacity:.7;margin-top:3px}
+.chat-form{display:flex;gap:8px;padding:14px 20px;border-top:1px solid var(--line);background:var(--surface)}
+.chat-form input{flex:1}
+.chat-form .btn{padding:10px 16px}
+/* === NOTIF PANEL === */
+.notif-panel{position:fixed;top:60px;right:16px;width:340px;max-width:calc(100vw - 32px);max-height:70vh;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg),0 0 0 1px rgba(255,255,255,.05);z-index:60;display:flex;flex-direction:column;overflow:hidden;animation:notifIn .22s cubic-bezier(.4,0,.2,1);transform-origin:top right}
+@keyframes notifIn{from{opacity:0;transform:scale(.94) translateY(-8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.notif-head{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.notif-head strong{font-size:.88rem}
+.notif-head button{background:none;border:0;color:var(--sea);font:600 .76rem Inter,sans-serif;cursor:pointer;transition:opacity .15s}
+.notif-head button:hover{opacity:.7}
+.notif-list{overflow-y:auto;flex:1}
+.notif{padding:11px 16px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;font-size:.84rem;line-height:1.45;transition:background .15s}
+.notif:first-child{border-top:0}
+.notif:hover{background:var(--surface-2)}
+.notif.unread{background:color-mix(in srgb,var(--sun) 6%,var(--surface-2))}
+.notif .dot{width:7px;height:7px;border-radius:50%;background:var(--sun);flex:none;margin-top:6px;box-shadow:0 0 0 3px rgba(245,166,35,.25)}
+.notif.read .dot{background:var(--line-2);box-shadow:none}
+.notif time{display:block;font-size:.68rem;color:var(--mut);margin-top:2px}
+/* === FAB === */
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;display:grid;place-items:center;box-shadow:0 6px 20px -4px rgba(37,211,102,.5),0 0 0 0 rgba(37,211,102,.4);z-index:55;text-decoration:none;transition:transform .2s,box-shadow .2s;animation:fabPulse 2.4s ease-in-out infinite}
+.fab:hover{transform:scale(1.1) rotate(6deg);box-shadow:0 10px 28px -4px rgba(37,211,102,.6)}
+.fab svg{width:28px;height:28px}
+@keyframes fabPulse{0%,100%{box-shadow:0 6px 20px -4px rgba(37,211,102,.5),0 0 0 0 rgba(37,211,102,.35)}50%{box-shadow:0 6px 20px -4px rgba(37,211,102,.5),0 0 0 12px rgba(37,211,102,0)}}
+/* === KPI === */
+.kpi-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .25s,border-color .2s}
+.kpi::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--sea),transparent);opacity:0;transition:opacity .25s}
+.kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--sea) 30%,var(--line))}
+.kpi:hover::before{opacity:1}
+.kpi-label{font-size:.7rem;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+.kpi-value{font:800 1.7rem 'Bricolage Grotesque',Georgia,serif;line-height:1.1;margin-top:6px;color:var(--ink);letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.kpi-sub{font-size:.74rem;color:var(--mut);margin-top:4px}
+.kpi.accent-sea .kpi-value{color:var(--sea)}
+.kpi.accent-sun .kpi-value{color:var(--sun)}
+.kpi.accent-ok .kpi-value{color:var(--ok)}
+/* === CHART === */
+.chart{display:flex;align-items:flex-end;gap:8px;height:160px;padding:28px 0 0}
+.chart-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.chart-bar-wrap{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;position:relative}
+.chart-bar{width:65%;background:linear-gradient(180deg,var(--sea-2),var(--sea));border-radius:5px 5px 0 0;min-height:3px;transition:height .5s cubic-bezier(.4,0,.2,1),filter .2s;box-shadow:0 2px 8px -3px var(--sea-glow)}
+.chart-bar:hover{filter:brightness(1.15)}
+.chart-val{position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:.68rem;font-weight:700;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.chart-label{font-size:.68rem;color:var(--mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;font-weight:500}
+/* === ADMIN LISTS === */
+.admin-list{display:grid;gap:9px}
+.admin-item{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px;display:flex;gap:12px;align-items:center;transition:border-color .2s,box-shadow .2s,transform .15s}
+.admin-item:hover{border-color:color-mix(in srgb,var(--sea) 35%,var(--line));box-shadow:var(--shadow);transform:translateX(2px)}
+.admin-item .main{flex:1;min-width:0}
+.admin-item .main strong{display:block;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-item .main .note{margin:2px 0 0;font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-item .meta{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px}
+.admin-item .btns{display:flex;flex-direction:column;gap:5px;flex:none}
+/* === FILTERS === */
+.filter-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}
+.filter-bar input,.filter-bar select{width:auto;min-width:120px;padding:8px 11px;font-size:.84rem}
+.filter-bar .search{flex:1;min-width:180px}
+/* === PHOTOS === */
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px}
+.photo-grid .p{aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--surface-2);border:1px solid var(--line);position:relative;cursor:pointer;transition:transform .2s,box-shadow .2s}
+.photo-grid .p:hover{transform:scale(1.03);box-shadow:var(--shadow-lg);z-index:2}
+.photo-grid .p img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
+.photo-grid .p:hover img{transform:scale(1.12)}
+.photo-grid .p .p-meta{position:absolute;left:0;right:0;bottom:0;padding:6px 8px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;font-size:.68rem;font-weight:600}
+.photo-grid .p .p-del{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;border:0;cursor:pointer;font-size:.8rem;display:grid;place-items:center;opacity:0;transition:opacity .18s,transform .18s}
+.photo-grid .p:hover .p-del{opacity:1}
+.photo-grid .p .p-del:hover{transform:scale(1.15);background:var(--danger)}
+/* === UPLOADER === */
+.uploader{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.uploader input[type="file"]{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.uploader label.btn{margin:0}
+/* === PIN === */
+.pin-input{font-size:1.6rem;letter-spacing:.55em;text-align:center;font-weight:700;padding:16px;font-family:'Bricolage Grotesque',Georgia,serif}
+/* === BIG PHOTO === */
+.big-photo{position:fixed;inset:0;background:rgba(0,0,0,.92);backdrop-filter:blur(8px);display:grid;place-items:center;z-index:95;padding:16px;animation:fade .22s ease;cursor:pointer}
+.big-photo img{max-width:100%;max-height:88vh;border-radius:12px;box-shadow:0 24px 64px rgba(0,0,0,.65);animation:zoomIn .28s cubic-bezier(.4,0,.2,1)}
+@keyframes zoomIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.big-photo .closebtn{position:absolute;top:16px;right:16px;background:rgba(255,255,255,.15);color:#fff;width:40px;height:40px}
+.big-photo .closebtn:hover{background:rgba(255,255,255,.3);color:#fff;transform:rotate(90deg)}
+/* === FOOTER === */
+footer{margin-top:44px;padding:22px 0 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;color:var(--mut);font-size:.82rem}
+.foot-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+footer a{color:var(--sea);font-weight:600;text-decoration:none;transition:color .15s}
+footer a:hover{text-decoration:underline}
+.linkbtn{background:none;border:0;color:var(--mut);font:500 .82rem Inter,sans-serif;cursor:pointer;padding:4px 0;text-decoration:underline;text-underline-offset:2px;transition:color .15s}
+.linkbtn:hover{color:var(--sea)}
+/* === TOAST === */
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);display:flex;align-items:center;gap:6px;max-width:calc(100vw - 32px);background:linear-gradient(135deg,var(--ink),color-mix(in srgb,var(--ink) 85%,var(--sea)));color:var(--bg);padding:11px 18px;border-radius:12px;font-weight:500;font-size:.88rem;opacity:0;pointer-events:none;transition:opacity .25s,transform .3s cubic-bezier(.34,1.56,.64,1);z-index:70;box-shadow:0 12px 32px -8px rgba(15,36,43,.5)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast.has-action{padding-right:4px}
+.toast button{background:transparent;border:0;color:inherit;font:700 .88rem Inter,sans-serif;padding:5px 10px;border-radius:6px;cursor:pointer;text-decoration:underline}
+/* === ANIMATIONS === */
+#v>*{animation:fadeUp .28s cubic-bezier(.4,0,.2,1) both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+/* === TRACKING MAP === */
+.tracking-map{width:100%;aspect-ratio:1;border-radius:var(--radius);border:1px solid var(--line);display:block;background:var(--surface-2);overflow:hidden;box-shadow:inset 0 2px 12px -4px rgba(15,36,43,.15)}
+.track-walker{transition:cx 1.3s linear,cy 1.3s linear;filter:drop-shadow(0 0 4px var(--sea-glow))}
+.track-pulse{transform-box:fill-box;transform-origin:center;animation:pulseRing 1.8s ease-out infinite}
+@keyframes pulseRing{0%{transform:scale(1);opacity:.5}100%{transform:scale(2.8);opacity:0}}
+.route-done{transition:all .5s ease;filter:drop-shadow(0 0 3px var(--sea-glow))}
+/* === RESPONSIVE === */
+@media (max-width:520px){
+  .row{grid-template-columns:1fr}
+  .hero{padding:26px 0 22px}
+  .hero-stats{grid-template-columns:repeat(2,1fr)}
+  .admin-item{flex-wrap:wrap}
+  .admin-item .btns{flex-direction:row;flex-wrap:wrap;width:100%}
+  nav[role="tablist"]{top:56px}
+  .fab{width:50px;height:50px}
+  .fab svg{width:25px;height:25px}
+  .hero-pill{font-size:.68rem;padding:5px 9px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#v">Saltar al contenido</a>
+<div class="w">
+  <header class="top">
+    <div class="brand"><span class="mark" id="brandMark">P</span><span id="brandName">PaseaCosta</span></div>
+    <div class="top-actions">
+      <button type="button" class="iconbtn" id="bellBtn" aria-label="Notificaciones" aria-haspopup="dialog" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8Z" stroke-linejoin="round"/><path d="M10 20a2 2 0 0 0 4 0" stroke-linecap="round"/></svg>
+        <span class="badge-count" id="bellBadge" hidden>0</span>
+      </button>
+      <button type="button" class="iconbtn" id="themeBtn" aria-label="Cambiar tema">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke-linecap="round"/></svg>
+      </button>
+      <button type="button" class="iconbtn lock" id="lockBtn" aria-label="Panel de administración">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+  <div id="heroWrap"></div>
+  <nav role="tablist" aria-label="Secciones" id="tabs"></nav>
+  <main id="v" tabindex="-1"></main>
+  <footer>
+    <span id="footBrand">PaseaCosta · Colombia</span>
+    <span class="foot-actions">
+      <a id="waLink" href="https://wa.me/573000000000" target="_blank" rel="noopener noreferrer">Escríbenos</a>
+      <button type="button" class="linkbtn" id="resetBtn">Borrar mis datos</button>
+    </span>
+  </footer>
+</div>
+<a class="fab" id="fabWa" href="https://wa.me/573000000000" target="_blank" rel="noopener noreferrer" aria-label="Escríbenos por WhatsApp">
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.05 0C5.5 0 .17 5.33.17 11.88c0 2.09.55 4.13 1.6 5.93L0 24l6.34-1.66a11.84 11.84 0 0 0 5.71 1.46h.01c6.54 0 11.88-5.33 11.88-11.88 0-3.17-1.23-6.15-3.42-8.44ZM12.06 21.78h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.76.99 1-3.67-.23-.37a9.85 9.85 0 0 1-1.51-5.26c0-5.45 4.43-9.88 9.89-9.88 2.64 0 5.12 1.03 6.98 2.9a9.82 9.82 0 0 1 2.9 6.99c0 5.45-4.44 9.89-9.87 9.89Zm5.42-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51l-.57-.01c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.35.19 1.86.12.57-.08 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.13-.27-.2-.57-.35Z"/></svg>
+</a>
+<div class="notif-panel" id="notifPanel" role="dialog" aria-label="Notificaciones" hidden></div>
+<div class="modal" id="pinModal" role="dialog" aria-modal="true" hidden>
+  <div class="modal-card" style="max-width:340px">
+    <div class="modal-head"><div><strong>Panel de administración</strong><span class="note">Ingresa la contraseña</span></div><button type="button" class="closebtn" data-act="closepin" aria-label="Cerrar">✕</button></div>
+    <form data-form="pin" class="modal-body" novalidate>
+      <input type="password" id="pinInput" class="pin-input" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off" aria-label="Contraseña">
+      <p class="err" id="e-pin" hidden></p>
+      <div class="actions" style="justify-content:center;margin-top:16px"><button type="submit" class="btn primary">Entrar</button></div>
+    </form>
+  </div>
+</div>
+<div class="modal" id="chatModal" role="dialog" aria-modal="true" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><div><strong>Chat con tu paseador</strong><span class="note" id="chatSub">Normalmente responde en minutos</span></div><button type="button" class="closebtn" data-act="closechat" aria-label="Cerrar">✕</button></div>
+    <div class="chat-msgs" id="chatMsgs" role="log" aria-live="polite"></div>
+    <form class="chat-form" data-form="chat" novalidate><input id="chatInput" placeholder="Escribe un mensaje..." autocomplete="off" maxlength="200" aria-label="Mensaje"><button class="btn primary" type="submit">Enviar</button></form>
+  </div>
+</div>
+<div class="big-photo" id="bigPhoto" hidden><button type="button" class="closebtn" data-act="closebigphoto" aria-label="Cerrar">✕</button><img id="bigPhotoImg" alt=""></div>
+<div class="toast" id="toast"><span id="toastmsg" role="status" aria-live="polite"></span><button type="button" id="toastbtn" hidden></button></div>
+<script>
+(function(){
+"use strict";
+/* === CONFIG === */
+const STORE_KEY="paseacosta.v5";
+const LEGACY_KEYS=["paseacosta.v4","paseacosta.v3","paseacosta.v2","pc"];
+const DEFAULT_PASSWORD="2398";
+const PLANS=[
+  {id:"basico",name:"Básico",walks:8,price:160000,per:"2 paseos / semana",features:["Paseador fijo asignado","30 min por paseo","Foto en cada paseo","Chat con tu paseador"]},
+  {id:"estandar",name:"Estándar",walks:12,price:230000,per:"3 paseos / semana",top:true,features:["Paseador fijo asignado","30 min por paseo","Foto y nota en cada paseo","Reprogramación gratis","Soporte prioritario"]},
+  {id:"premium",name:"Premium",walks:20,price:380000,per:"Lunes a viernes",features:["Paseador fijo asignado","30 min por paseo","Foto y video en cada paseo","Reprogramación prioritaria","Cobertura de seguro","Baño de patas al volver"]}
+];
+const CITIES=[
+  {group:"Atlántico",zones:["Barranquilla · Norte","Barranquilla · Riomar","Barranquilla · Centro","Barranquilla · Ciudad Jardín","Barranquilla · Sur","Soledad · Centro","Soledad · Ciudad Paraíso"]},
+  {group:"Bogotá D.C.",zones:["Bogotá · Chapinero","Bogotá · Usaquén","Bogotá · Suba","Bogotá · Engativá","Bogotá · Kennedy","Bogotá · Fontibón","Bogotá · Teusaquillo"]},
+  {group:"Antioquia",zones:["Medellín · El Poblado","Medellín · Laureles","Medellín · Belén","Envigado · Centro","Sabaneta · Centro","Bello · Centro"]},
+  {group:"Valle del Cauca",zones:["Cali · Sur","Cali · Norte","Cali · Oeste","Palmira · Centro"]},
+  {group:"Bolívar",zones:["Cartagena · Bocagrande","Cartagena · Castillogrande","Cartagena · Manga","Cartagena · Getsemaní"]},
+  {group:"Santander",zones:["Bucaramanga · Cabecera","Bucaramanga · Cañaveral","Floridablanca · Centro","Bucaramanga · Real de Minas"]},
+  {group:"Risaralda",zones:["Pereira · Pinares","Pereira · Álamos","Pereira · Circunvalar","Dosquebradas · Centro"]}
+];
+const ALL_ZONES=CITIES.reduce((a,g)=>a.concat(g.zones),[]);
+const SIZES=["Pequeño (hasta 10 kg)","Mediano (10 a 25 kg)","Grande (más de 25 kg)"];
+const BREEDS=["Criollo","Mestizo","Labrador","Golden Retriever","French Poodle","Bulldog francés","Pastor alemán","Pitbull","Beagle","Schnauzer","Yorkshire","Rottweiler","Boxer","Chihuahua","Dogo"];
+const SLOTS=[{id:"m1",label:"6:00–7:00 a. m."},{id:"m2",label:"7:00–8:00 a. m."},{id:"m3",label:"9:00–10:00 a. m."},{id:"t1",label:"4:00–5:00 p. m."},{id:"t2",label:"5:00–6:00 p. m."},{id:"t3",label:"6:00–7:00 p. m."}];
+const TESTIMONIALS=[
+  {name:"Marcela R.",city:"Bogotá · Chapinero",stars:5,text:"Mi perro espera al paseador en la puerta. Las fotos y el chat me dan tranquilidad todo el día."},
+  {name:"Andrés G.",city:"Medellín · Laureles",stars:5,text:"Pagué el trimestral y me ahorré un 10 %. La reprogramación es muy fácil desde la app."},
+  {name:"Paola V.",city:"Barranquilla · Riomar",stars:5,text:"Servicio costeño, serio y con buena atención. El paseador de Rocky es un amor."}
+];
+const TABS_CLIENT=[["planes","Planes"],["mascota","Mi mascota"],["paseos","Mis paseos"],["rastreo","Rastreo"]];
+const TABS_ADMIN=[["panel","Panel"],["clientes","Clientes"],["empleados","Empleados"],["paseos","Paseos"],["fotos","Fotos"],["stats","Estadísticas"],["avisos","Avisos"],["config","Configuración"]];
+const CLIENT_IDS=TABS_CLIENT.map(t=>t[0]);
+const ADMIN_IDS=TABS_ADMIN.map(t=>t[0]);
+const MONTHS=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const DAYS_SHORT=["dom","lun","mar","mié","jue","vie","sáb"];
+const FAQ=[
+  ["¿Cobran en toda Colombia?","Sí. Cubrimos las zonas listadas en las principales ciudades del país. Si tu barrio no aparece, escríbenos por WhatsApp y lo revisamos."],
+  ["¿Cómo funciona el cobro?","Primer cobro al activar el plan y renovación automática cada mes o cada 3 meses. Puedes cancelar cuando quieras."],
+  ["¿Los paseos no usados se acumulan?","No. Cada mes recibes los paseos de tu plan. Si te quedan cortos, puedes cambiar a un plan mayor."],
+  ["¿Puedo hablar con mi paseador?","Sí. Desde la pestaña Mis paseos abres el chat y coordinas indicaciones, horarios o imprevistos."],
+  ["¿Cómo verifican a los paseadores?","Entrevista, verificación de antecedentes y un paseo de prueba acompañado antes de recibir mascotas."],
+  ["¿Puedo calificar cada paseo?","Sí. Al terminar cada paseo puedes dejar tu calificación con estrellas."]
+];
+const REPLIES=["¡Listo, gracias por avisar!","Perfecto, lo tengo en cuenta.","Se portó excelente hoy.","Mañana lo recojo a la hora acordada.","Le llevo agua y su premio favorito.","Cualquier novedad te escribo por aquí."];
+
+/* === ILUSTRACIÓN HERO (paseador con varios perros felices) === */
+const HERO_ART = `
+<svg viewBox="0 0 900 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Paseador sonriente sosteniendo varias correas con cuatro perros alegres en un parque soleado">
+  <defs>
+    <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FD8EE"/><stop offset="1" stop-color="#E9F8FC"/></linearGradient>
+    <linearGradient id="grassG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9BD9A0"/><stop offset="1" stop-color="#5FBA75"/></linearGradient>
+    <linearGradient id="pathG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7ECCF"/><stop offset="1" stop-color="#E6D1A4"/></linearGradient>
+    <radialGradient id="sunGlowG" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFD76A" stop-opacity="0.95"/><stop offset="1" stop-color="#FFD76A" stop-opacity="0"/></radialGradient>
+    <linearGradient id="shirtG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12A0BC"/><stop offset="1" stop-color="#0B5D75"/></linearGradient>
+    <linearGradient id="goldenG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FAD182"/><stop offset="1" stop-color="#DFA348"/></linearGradient>
+    <linearGradient id="brownG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CD9255"/><stop offset="1" stop-color="#9B6630"/></linearGradient>
+  </defs>
+
+  <rect width="900" height="340" fill="url(#skyG)"/>
+  <circle cx="780" cy="80" r="95" fill="url(#sunGlowG)"/>
+  <circle cx="780" cy="80" r="40" fill="#FFD76A"/>
+  <g stroke="#FFD76A" stroke-width="5" stroke-linecap="round" opacity="0.8">
+    <line x1="780" y1="26" x2="780" y2="12"/>
+    <line x1="780" y1="134" x2="780" y2="148"/>
+    <line x1="726" y1="80" x2="712" y2="80"/>
+    <line x1="834" y1="80" x2="848" y2="80"/>
+    <line x1="742" y1="42" x2="732" y2="32"/>
+    <line x1="818" y1="42" x2="828" y2="32"/>
+    <line x1="742" y1="118" x2="732" y2="128"/>
+    <line x1="818" y1="118" x2="828" y2="128"/>
+  </g>
+
+  <g fill="#FFFFFF" opacity="0.92">
+    <ellipse cx="150" cy="90" rx="46" ry="20"/><ellipse cx="184" cy="82" rx="30" ry="16"/><ellipse cx="118" cy="96" rx="28" ry="14"/><ellipse cx="156" cy="76" rx="26" ry="15"/>
+    <ellipse cx="440" cy="62" rx="36" ry="16"/><ellipse cx="466" cy="56" rx="24" ry="13"/><ellipse cx="414" cy="68" rx="22" ry="11"/>
+    <ellipse cx="646" cy="132" rx="28" ry="12"/><ellipse cx="668" cy="127" rx="18" ry="10"/>
+  </g>
+
+  <path d="M0 322 C 130 284 260 296 390 274 C 520 252 640 296 770 276 C 830 266 874 286 900 276 L900 340 L0 340 Z" fill="#B9E4C0"/>
+  <rect y="330" width="900" height="190" fill="url(#grassG)"/>
+
+  <g>
+    <rect x="58" y="272" width="14" height="62" rx="4" fill="#8B5E3C"/>
+    <circle cx="65" cy="258" r="42" fill="#4FAE6A"/>
+    <circle cx="36" cy="286" r="28" fill="#58B674"/>
+    <circle cx="96" cy="284" r="28" fill="#58B674"/>
+    <circle cx="65" cy="230" r="30" fill="#63C07F"/>
+    <rect x="832" y="282" width="12" height="54" rx="4" fill="#8B5E3C"/>
+    <circle cx="838" cy="270" r="36" fill="#4FAE6A"/>
+    <circle cx="814" cy="294" r="24" fill="#58B674"/>
+    <circle cx="862" cy="292" r="24" fill="#58B674"/>
+    <circle cx="838" cy="246" r="26" fill="#63C07F"/>
+    <ellipse cx="300" cy="332" rx="34" ry="15" fill="#5DB974"/>
+    <ellipse cx="332" cy="336" rx="24" ry="11" fill="#6AC480"/>
+    <ellipse cx="612" cy="334" rx="30" ry="13" fill="#5DB974"/>
+    <ellipse cx="640" cy="337" rx="22" ry="10" fill="#6AC480"/>
+  </g>
+
+  <path d="M40 520 L860 520 L630 392 Q450 372 270 392 Z" fill="url(#pathG)"/>
+  <path d="M270 392 Q450 372 630 392" fill="none" stroke="#D9C38D" stroke-width="3" opacity="0.8"/>
+  <path d="M270 392 L40 520 M630 392 L860 520" fill="none" stroke="#D9C38D" stroke-width="3" opacity="0.5"/>
+
+  <g fill="#D9C08A" opacity="0.85">
+    <g transform="translate(330 500) rotate(-14)"><ellipse rx="5.5" ry="4"/><circle cx="-6" cy="-5" r="1.7"/><circle cx="-2" cy="-7" r="1.7"/><circle cx="2.5" cy="-7" r="1.7"/><circle cx="6.5" cy="-4.5" r="1.7"/></g>
+    <g transform="translate(620 508) rotate(8)"><ellipse rx="5.5" ry="4"/><circle cx="-6" cy="-5" r="1.7"/><circle cx="-2" cy="-7" r="1.7"/><circle cx="2.5" cy="-7" r="1.7"/><circle cx="6.5" cy="-4.5" r="1.7"/></g>
+    <g transform="translate(770 498) rotate(-5)"><ellipse rx="5.5" ry="4"/><circle cx="-6" cy="-5" r="1.7"/><circle cx="-2" cy="-7" r="1.7"/><circle cx="2.5" cy="-7" r="1.7"/><circle cx="6.5" cy="-4.5" r="1.7"/></g>
+    <g transform="translate(105 512) rotate(12)"><ellipse rx="5.5" ry="4"/><circle cx="-6" cy="-5" r="1.7"/><circle cx="-2" cy="-7" r="1.7"/><circle cx="2.5" cy="-7" r="1.7"/><circle cx="6.5" cy="-4.5" r="1.7"/></g>
+  </g>
+
+  <g fill="#2F6B45" opacity="0.16">
+    <ellipse cx="158" cy="496" rx="58" ry="7.5"/>
+    <ellipse cx="288" cy="489" rx="72" ry="9"/>
+    <ellipse cx="692" cy="489" rx="68" ry="9"/>
+    <ellipse cx="548" cy="510" rx="44" ry="6.5"/>
+    <ellipse cx="450" cy="453" rx="48" ry="9"/>
+  </g>
+
+  <!-- salchicha -->
+  <g>
+    <path d="M104 466 Q 86 452 82 434" fill="none" stroke="#B5793F" stroke-width="7" stroke-linecap="round"/>
+    <path d="M74 432 q -6 -4 -8 -10" fill="none" stroke="#B5793F" stroke-width="2.4" stroke-linecap="round" opacity="0.6"/>
+    <rect x="114" y="476" width="11" height="20" rx="5.5" fill="#9C6832"/>
+    <rect x="132" y="478" width="11" height="18" rx="5.5" fill="#9C6832"/>
+    <rect x="174" y="476" width="11" height="20" rx="5.5" fill="#9C6832"/>
+    <rect x="192" y="478" width="11" height="18" rx="5.5" fill="#9C6832"/>
+    <ellipse cx="119" cy="496" rx="7" ry="4" fill="#9C6832"/>
+    <ellipse cx="137" cy="496" rx="7" ry="4" fill="#9C6832"/>
+    <ellipse cx="179" cy="496" rx="7" ry="4" fill="#9C6832"/>
+    <ellipse cx="197" cy="496" rx="7" ry="4" fill="#9C6832"/>
+    <ellipse cx="158" cy="468" rx="54" ry="18" fill="#B5793F"/>
+    <ellipse cx="164" cy="476" rx="40" ry="8" fill="#CB9053" opacity="0.55"/>
+    <circle cx="214" cy="448" r="17" fill="#CB9053"/>
+    <ellipse cx="204" cy="446" rx="7" ry="12" transform="rotate(-18 204 446)" fill="#8F5B2A"/>
+    <ellipse cx="230" cy="453" rx="11" ry="7.5" fill="#DFA969"/>
+    <circle cx="240" cy="451" r="3.2" fill="#2A1F14"/>
+    <circle cx="241" cy="450" r="1" fill="#FFFFFF" opacity="0.7"/>
+    <path d="M226 456 Q 231 461 236 456" fill="none" stroke="#8C5A2B" stroke-width="2" stroke-linecap="round"/>
+    <path d="M228 458 Q 233 468 238 458 Z" fill="#F27E8E"/>
+    <circle cx="218" cy="443" r="2.8" fill="#2A1F14"/>
+    <circle cx="219" cy="442" r="0.9" fill="#FFFFFF"/>
+    <path d="M211 437 Q 218 434 225 437" fill="none" stroke="#8F5B2A" stroke-width="2" stroke-linecap="round"/>
+    <path d="M202 460 Q 214 468 228 462" fill="none" stroke="#E4573D" stroke-width="5.5" stroke-linecap="round"/>
+    <circle cx="214" cy="472" r="3" fill="#FFD76A"/>
+  </g>
+
+  <!-- perro café -->
+  <g>
+    <path d="M750 424 Q 784 408 790 374" fill="none" stroke="#B5793F" stroke-width="12" stroke-linecap="round"/>
+    <circle cx="790" cy="372" r="6" fill="#CB9053"/>
+    <path d="M800 366 q 6 -5 6 -11" fill="none" stroke="#B5793F" stroke-width="2.6" stroke-linecap="round" opacity="0.6"/>
+    <rect x="728" y="448" width="16" height="38" rx="8" fill="#9C6832"/>
+    <rect x="746" y="450" width="16" height="36" rx="8" fill="#9C6832"/>
+    <rect x="620" y="448" width="16" height="38" rx="8" fill="#9C6832"/>
+    <rect x="638" y="450" width="16" height="36" rx="8" fill="#9C6832"/>
+    <ellipse cx="736" cy="486" rx="9.5" ry="5" fill="#CB9053"/>
+    <ellipse cx="754" cy="486" rx="9.5" ry="5" fill="#CB9053"/>
+    <ellipse cx="628" cy="486" rx="9.5" ry="5" fill="#CB9053"/>
+    <ellipse cx="646" cy="486" rx="9.5" ry="5" fill="#CB9053"/>
+    <ellipse cx="692" cy="432" rx="60" ry="33" fill="url(#brownG)"/>
+    <ellipse cx="650" cy="426" rx="13" ry="20" fill="#F4EBDD"/>
+    <circle cx="620" cy="402" r="28" fill="#CB9053"/>
+    <ellipse cx="638" cy="396" rx="11" ry="19" transform="rotate(18 638 396)" fill="#8F5B2A"/>
+    <ellipse cx="592" cy="412" rx="16" ry="12" fill="#E3AC6B"/>
+    <ellipse cx="578" cy="407" rx="5" ry="4.2" fill="#2A1F14"/>
+    <circle cx="576.6" cy="405.6" r="1.3" fill="#FFFFFF" opacity="0.7"/>
+    <path d="M598 417 Q 591 424 583 418" fill="none" stroke="#8C5A2B" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M584 421 Q 591 434 598 421 Z" fill="#F27E8E"/>
+    <circle cx="614" cy="395" r="4" fill="#2A1F14"/>
+    <circle cx="615.3" cy="393.6" r="1.3" fill="#FFFFFF"/>
+    <path d="M622 386 Q 614 381 606 385" fill="none" stroke="#8F5B2A" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="604" cy="405" r="5" fill="#F29B7E" opacity="0.5"/>
+    <path d="M646 412 Q 638 428 618 428" fill="none" stroke="#0E8FA8" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="630" cy="436" r="3.5" fill="#FFD76A"/>
+  </g>
+
+  <!-- paseador -->
+  <g>
+    <rect x="430" y="396" width="17" height="42" rx="8.5" fill="#EFB68F"/>
+    <rect x="453" y="396" width="17" height="42" rx="8.5" fill="#EFB68F"/>
+    <rect x="421" y="434" width="34" height="18" rx="9" fill="#FFFFFF"/>
+    <rect x="445" y="434" width="34" height="18" rx="9" fill="#FFFFFF"/>
+    <rect x="421" y="440" width="34" height="4" fill="#0E8FA8"/>
+    <rect x="445" y="440" width="34" height="4" fill="#0E8FA8"/>
+    <rect x="421" y="448" width="34" height="4" rx="2" fill="#CBD5DC"/>
+    <rect x="445" y="448" width="34" height="4" rx="2" fill="#CBD5DC"/>
+    <path d="M420 346 L480 346 L484 398 L452 404 L450 376 L448 404 L416 398 Z" fill="#23414A"/>
+    <path d="M425 256 Q450 244 475 256 L482 350 Q450 358 418 350 Z" fill="url(#shirtG)"/>
+    <g fill="#FFFFFF" opacity="0.95">
+      <ellipse cx="450" cy="304" rx="7.5" ry="6"/>
+      <circle cx="441" cy="296" r="2.5"/><circle cx="447" cy="292" r="2.5"/><circle cx="453" cy="292" r="2.5"/><circle cx="459" cy="296" r="2.5"/>
+    </g>
+    <rect x="441" y="238" width="18" height="16" fill="#EFB68F"/>
+    <circle cx="450" cy="214" r="28" fill="#F4C09B"/>
+    <circle cx="421" cy="216" r="6.5" fill="#F4C09B"/>
+    <circle cx="479" cy="216" r="6.5" fill="#F4C09B"/>
+    <circle cx="421" cy="216" r="3" fill="#E5A57F"/>
+    <circle cx="479" cy="216" r="3" fill="#E5A57F"/>
+    <path d="M423 210 C 420 178 480 178 477 210 C 469 194 458 190 450 190 C 442 190 431 194 423 210 Z" fill="#3B2A1E"/>
+    <circle cx="438" cy="214" r="3.6" fill="#2A1F14"/>
+    <circle cx="462" cy="214" r="3.6" fill="#2A1F14"/>
+    <circle cx="439.2" cy="212.8" r="1.2" fill="#FFFFFF"/>
+    <circle cx="463.2" cy="212.8" r="1.2" fill="#FFFFFF"/>
+    <path d="M431 206 Q 438 202 445 205" fill="none" stroke="#3B2A1E" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M469 206 Q 462 202 455 205" fill="none" stroke="#3B2A1E" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="429" cy="226" r="5" fill="#F28D6E" opacity="0.55"/>
+    <circle cx="471" cy="226" r="5" fill="#F28D6E" opacity="0.55"/>
+    <path d="M436 227 Q 450 242 464 227" fill="none" stroke="#8C3B2B" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M439 230 Q 450 240 461 230 Q 450 235 439 230 Z" fill="#FFFFFF"/>
+    <path d="M424 270 L398 294" fill="none" stroke="#0B5D75" stroke-width="15" stroke-linecap="round"/>
+    <path d="M398 294 L376 326" fill="none" stroke="#EFB68F" stroke-width="10.5" stroke-linecap="round"/>
+    <circle cx="374" cy="330" r="8.5" fill="#EFB68F"/>
+    <path d="M476 270 L502 294" fill="none" stroke="#0B5D75" stroke-width="15" stroke-linecap="round"/>
+    <path d="M502 294 L524 326" fill="none" stroke="#EFB68F" stroke-width="10.5" stroke-linecap="round"/>
+    <circle cx="526" cy="330" r="8.5" fill="#EFB68F"/>
+  </g>
+
+  <!-- golden -->
+  <g>
+    <path d="M228 424 Q 196 410 190 376" fill="none" stroke="#E8AE54" stroke-width="13" stroke-linecap="round"/>
+    <circle cx="188" cy="372" r="8" fill="#FAD182"/>
+    <circle cx="182" cy="362" r="6" fill="#FAD182"/>
+    <path d="M176 356 q -7 -4 -9 -11" fill="none" stroke="#E8AE54" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+    <rect x="236" y="448" width="17" height="38" rx="8.5" fill="#DFA348"/>
+    <rect x="256" y="450" width="17" height="36" rx="8.5" fill="#DFA348"/>
+    <rect x="322" y="448" width="17" height="38" rx="8.5" fill="#DFA348"/>
+    <rect x="342" y="450" width="17" height="36" rx="8.5" fill="#DFA348"/>
+    <ellipse cx="244" cy="486" rx="10" ry="5.5" fill="#FAD182"/>
+    <ellipse cx="264" cy="486" rx="10" ry="5.5" fill="#FAD182"/>
+    <ellipse cx="330" cy="486" rx="10" ry="5.5" fill="#FAD182"/>
+    <ellipse cx="350" cy="486" rx="10" ry="5.5" fill="#FAD182"/>
+    <ellipse cx="288" cy="432" rx="64" ry="34" fill="url(#goldenG)"/>
+    <ellipse cx="296" cy="448" rx="44" ry="16" fill="#FCE0A6" opacity="0.5"/>
+    <ellipse cx="338" cy="430" rx="18" ry="22" fill="#FCE0A6"/>
+    <circle cx="356" cy="400" r="30" fill="#FAD182"/>
+    <ellipse cx="338" cy="398" rx="12" ry="22" transform="rotate(-18 338 398)" fill="#DFA348"/>
+    <ellipse cx="386" cy="412" rx="18" ry="13" fill="#FCE0A6"/>
+    <ellipse cx="400" cy="407" rx="5.5" ry="4.5" fill="#2A1F14"/>
+    <circle cx="401.5" cy="405.5" r="1.5" fill="#FFFFFF" opacity="0.7"/>
+    <path d="M388 417 Q 394 424 401 418" fill="none" stroke="#8C5A2B" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M382 420 Q 389 434 396 420 Z" fill="#F27E8E"/>
+    <circle cx="362" cy="393" r="4.2" fill="#2A1F14"/>
+    <circle cx="363.3" cy="391.7" r="1.4" fill="#FFFFFF"/>
+    <path d="M354 384 Q 362 379 370 383" fill="none" stroke="#C98F3F" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="372" cy="404" r="5" fill="#F29B7E" opacity="0.5"/>
+    <path d="M328 412 Q 340 426 358 424" fill="none" stroke="#E4573D" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="346" cy="433" r="3.5" fill="#FFD76A"/>
+  </g>
+
+  <!-- poodle -->
+  <g>
+    <circle cx="580" cy="472" r="9" fill="#FFFFFF"/>
+    <circle cx="590" cy="464" r="6.5" fill="#FFFFFF"/>
+    <rect x="516" y="490" width="10" height="16" rx="5" fill="#F3F7F9"/>
+    <rect x="528" y="492" width="10" height="14" rx="5" fill="#F3F7F9"/>
+    <rect x="554" y="490" width="10" height="16" rx="5" fill="#F3F7F9"/>
+    <rect x="566" y="492" width="10" height="14" rx="5" fill="#F3F7F9"/>
+    <circle cx="521" cy="506" r="5.5" fill="#FFFFFF"/>
+    <circle cx="533" cy="506" r="5.5" fill="#FFFFFF"/>
+    <circle cx="559" cy="506" r="5.5" fill="#FFFFFF"/>
+    <circle cx="571" cy="506" r="5.5" fill="#FFFFFF"/>
+    <ellipse cx="548" cy="482" rx="34" ry="20" fill="#FFFFFF"/>
+    <ellipse cx="558" cy="490" rx="22" ry="9" fill="#E7F0F4" opacity="0.8"/>
+    <circle cx="508" cy="464" r="17" fill="#FFFFFF"/>
+    <circle cx="502" cy="448" r="8" fill="#FFFFFF"/>
+    <circle cx="513" cy="450" r="6.5" fill="#FFFFFF"/>
+    <circle cx="494" cy="452" r="6" fill="#FFFFFF"/>
+    <circle cx="520" cy="465" r="8.5" fill="#FFFFFF"/>
+    <circle cx="525" cy="473" r="6" fill="#FFFFFF"/>
+    <ellipse cx="490" cy="470" rx="10" ry="7.5" fill="#FFFFFF"/>
+    <ellipse cx="479" cy="467" rx="3.6" ry="3.2" fill="#2A1F14"/>
+    <circle cx="478" cy="466" r="1" fill="#FFFFFF" opacity="0.8"/>
+    <path d="M483 472 Q 488 476 493 472" fill="none" stroke="#8C5A2B" stroke-width="2" stroke-linecap="round"/>
+    <path d="M484 473 Q 489 481 494 473 Z" fill="#F27E8E"/>
+    <circle cx="499" cy="460" r="2.8" fill="#2A1F14"/>
+    <circle cx="500" cy="459" r="0.9" fill="#FFFFFF"/>
+    <path d="M493 454 Q 499 451 505 454" fill="none" stroke="#C9A06A" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="506" cy="469" r="3.5" fill="#F7B7C0" opacity="0.7"/>
+    <rect x="514" y="476" width="16" height="6" rx="3" transform="rotate(30 522 479)" fill="#F27E8E"/>
+    <circle cx="524" cy="488" r="3" fill="#FFD76A"/>
+  </g>
+
+  <!-- correas -->
+  <g fill="none" stroke="#E4573D" stroke-width="3.6" stroke-linecap="round">
+    <path d="M372 332 C 310 372 250 426 212 460"/>
+    <path d="M374 332 C 362 366 354 402 347 428"/>
+    <path d="M530 330 C 566 356 602 398 628 426"/>
+    <path d="M528 332 C 552 392 540 448 522 482"/>
+  </g>
+
+  <!-- primer plano -->
+  <g fill="none" stroke="#4E9E5F" stroke-width="2.5" stroke-linecap="round">
+    <path d="M40 512 q 3 -10 6 -14 M48 512 q 1 -8 4 -12 M34 512 q -2 -7 -4 -11"/>
+    <path d="M872 510 q 3 -10 6 -14 M880 510 q 1 -8 4 -12 M864 510 q -2 -7 -4 -11"/>
+    <path d="M250 516 q 3 -9 6 -12 M258 516 q 1 -7 4 -10"/>
+    <path d="M620 516 q 3 -9 6 -12 M628 516 q 1 -7 4 -10"/>
+    <path d="M740 514 q 3 -10 6 -13 M748 514 q 1 -7 4 -11"/>
+  </g>
+  <g>
+    <line x1="60" y1="506" x2="60" y2="516" stroke="#4E9E5F" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="60" cy="504" r="4" fill="#FFD76A"/>
+    <circle cx="54" cy="500" r="3" fill="#F5A623"/>
+    <circle cx="66" cy="500" r="3" fill="#F5A623"/>
+    <circle cx="60" cy="496" r="3" fill="#F5A623"/>
+    <line x1="820" y1="504" x2="820" y2="514" stroke="#4E9E5F" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="820" cy="502" r="4" fill="#FFD76A"/>
+    <circle cx="814" cy="498" r="3" fill="#F27E8E"/>
+    <circle cx="826" cy="498" r="3" fill="#F27E8E"/>
+    <circle cx="820" cy="494" r="3" fill="#F27E8E"/>
+  </g>
+
+  <!-- corazones, pájaros, mariposa -->
+  <g fill="#F27E8E" opacity="0.9">
+    <path d="M600 258 c -7 -9 -20 -4 -20 7 c 0 10 20 19 20 19 c 0 0 20 -9 20 -19 c 0 -11 -13 -16 -20 -7 z"/>
+    <path d="M322 236 c -5 -7 -15 -3 -15 5 c 0 8 15 14 15 14 c 0 0 15 -6 15 -14 c 0 -8 -10 -12 -15 -5 z"/>
+  </g>
+  <g fill="none" stroke="#4B6B75" stroke-width="3" stroke-linecap="round" opacity="0.85">
+    <path d="M160 152 q 8 -8 16 0 q 8 -8 16 0"/>
+    <path d="M214 116 q 5 -5 10 0 q 5 -5 10 0"/>
+    <path d="M664 148 q 6 -6 12 0 q 6 -6 12 0"/>
+  </g>
+  <g transform="translate(760 246)">
+    <ellipse cx="-6" cy="-4" rx="6" ry="8" transform="rotate(-25 -6 -4)" fill="#F5A623" opacity="0.85"/>
+    <ellipse cx="6" cy="-4" rx="6" ry="8" transform="rotate(25 6 -4)" fill="#F5A623" opacity="0.85"/>
+    <ellipse cx="-5" cy="5" rx="4.5" ry="6" transform="rotate(-15 -5 5)" fill="#F7B84B" opacity="0.8"/>
+    <ellipse cx="5" cy="5" rx="4.5" ry="6" transform="rotate(15 5 5)" fill="#F7B84B" opacity="0.8"/>
+    <line x1="0" y1="-8" x2="0" y2="9" stroke="#3B2A1E" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>`;
+
+/* === UTILIDADES === */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf=new Intl.NumberFormat("es-CO",{maximumFractionDigits:0});
+const cop=n=>"$"+nf.format(Math.round(n));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const str=(v,max)=>String(v==null?"":v).trim().slice(0,max||200);
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+const pad2=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
+const todayYMD=()=>ymd(new Date());
+const parseYMD=s=>{const p=String(s).split("-").map(Number);return new Date(p[0],(p[1]||1)-1,p[2]||1);};
+const addDays=(s,n)=>{const d=parseYMD(s);d.setDate(d.getDate()+n);return ymd(d);};
+const addMonths=(s,n)=>{const d=parseYMD(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return ymd(d);};
+const monthKey=s=>String(s).slice(0,7);
+const monthLabel=mk=>{const p=mk.split("-").map(Number);const y=new Date().getFullYear();return MONTHS[p[1]-1]+(p[0]!==y?" de "+p[0]:"");};
+const fmtLong=s=>{const d=parseYMD(s);return cap(DAYS[d.getDay()]+" "+d.getDate()+" de "+MONTHS[d.getMonth()]);};
+const fmtFull=s=>{const d=parseYMD(s);return d.getDate()+" de "+MONTHS[d.getMonth()]+" de "+d.getFullYear();};
+const timeAgo=ts=>{const diff=Math.max(0,Date.now()-ts),m=Math.floor(diff/60000);if(m<1)return "ahora";if(m<60)return "hace "+m+" min";const h=Math.floor(m/60);if(h<24)return "hace "+h+" h";const d=Math.floor(h/24);return "hace "+d+" d";};
+const hashStr=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;};
+const demoPhoto=(emoji,c1,c2)=>{const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c1+'"/><stop offset="1" stop-color="'+c2+'"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><text x="150" y="200" font-size="170" text-anchor="middle">'+emoji+'</text></svg>';return "data:image/svg+xml;utf8,"+encodeURIComponent(svg);};
+const compressImage=(file,maxSize,quality)=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=e=>{const img=new Image();img.onload=()=>{let w=img.width,h=img.height;if(w>maxSize){h=h*(maxSize/w);w=maxSize;}if(h>maxSize){w=w*(maxSize/h);h=maxSize;}const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0,w,h);try{resolve(canvas.toDataURL("image/jpeg",quality));}catch(err){reject(err);}};img.onerror=reject;img.src=e.target.result;};reader.onerror=reject;reader.readAsDataURL(file);});
+/* === ESTADO === */
+const defaultState=()=>({v:5,role:"client",theme:"auto",clientTab:"planes",adminTab:"panel",plan:null,cycle:1,startedAt:null,pets:[],walks:[],employees:[],notifs:[],chat:[],config:{brandName:"PaseaCosta",whatsapp:"573000000000",password:DEFAULT_PASSWORD}});
+let S=defaultState();
+let lastPick=null;
+let editingEntity=null;
+const viewState={clients:{q:"",city:""},walks:{status:"",walker:"",date:""},photos:{walker:"",date:""}};
+let trackTimer=null;
+let trackingPetId=null;
+function serialize(){return {v:5,role:S.role,theme:S.theme,clientTab:S.clientTab,adminTab:S.adminTab,plan:S.plan,cycle:S.cycle,startedAt:S.startedAt,pets:S.pets,walks:S.walks,employees:S.employees,notifs:S.notifs,chat:S.chat,config:S.config};}
+function save(){try{const data=JSON.stringify(serialize());if(data.length>4.5*1024*1024)toast("Almacenamiento casi lleno. Limpia fotos antiguas.");localStorage.setItem(STORE_KEY,data);}catch(e){toast("Almacenamiento lleno");}}
+function normalizePet(p){if(!p||typeof p!=="object")return null;const out={id:str(p.id,40)||("p_"+uid()),mine:!!p.mine,name:str(p.name||p.n,30),breed:str(p.breed||p.ra,40),size:str(p.size||p.tm,40),age:str(p.age||p.ed,3),ownerName:str(p.ownerName,60),phone:str(p.phone||p.tl,20),email:str(p.email,60),city:str(p.city,40),zone:str(p.zone||p.zona,80),address:str(p.address||p.dr,120),notes:str(p.notes||p.nt,300),photo:typeof p.photo==="string"?p.photo:"",plan:str(p.plan,20)||null,cycle:p.cycle===3?3:1,createdAt:typeof p.createdAt==="number"?p.createdAt:Date.now()};if(!out.name||!out.address)return null;if(!out.city&&out.zone){const i=out.zone.indexOf(" · ");out.city=i>0?out.zone.slice(0,i):"";}if(!out.ownerName)out.ownerName="Cliente";return out;}
+function normalizeWalk(w){if(!w||typeof w!=="object")return null;if(typeof w.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(w.date))return null;const slot=SLOTS.some(s=>s.id===w.slot)?w.slot:(SLOTS.find(s=>s.label===w.h)||SLOTS[0]).id;return {id:str(w.id,40)||("w_"+uid()),petId:str(w.petId,40)||null,date:w.date,slot:slot,walkerId:w.walkerId?String(w.walkerId):null,status:["scheduled","active","done","cancelled"].includes(w.status)?w.status:"scheduled",photos:Array.isArray(w.photos)?w.photos.filter(p=>p&&typeof p.src==="string").map(p=>({id:str(p.id,40)||uid(),src:p.src,at:typeof p.at==="number"?p.at:Date.now()})):[],notes:str(w.notes,300),rating:typeof w.rating==="number"&&w.rating>=0&&w.rating<=5?w.rating:0,trackIdx:typeof w.trackIdx==="number"?w.trackIdx:0,distance:typeof w.distance==="number"?w.distance:0,startedAt:typeof w.startedAt==="number"?w.startedAt:null,finishedAt:typeof w.finishedAt==="number"?w.finishedAt:null,createdAt:typeof w.createdAt==="number"?w.createdAt:Date.now()};}
+function normalizeEmployee(e){if(!e||typeof e!=="object")return null;const out={id:str(e.id,40)||("e_"+uid()),name:str(e.name,40),phone:str(e.phone,20),photo:typeof e.photo==="string"?e.photo:"",city:str(e.city,40),zones:Array.isArray(e.zones)?e.zones.filter(z=>ALL_ZONES.includes(z)):[],status:e.status==="inactive"?"inactive":"active",rating:typeof e.rating==="number"?Math.max(0,Math.min(5,e.rating)):5,walksDone:typeof e.walksDone==="number"?e.walksDone:0,notes:str(e.notes,200),createdAt:typeof e.createdAt==="number"?e.createdAt:Date.now()};return out.name?out:null;}
+function load(){let raw=null;try{raw=localStorage.getItem(STORE_KEY);if(!raw){for(const k of LEGACY_KEYS){raw=localStorage.getItem(k);if(raw)break;}}}catch(e){}if(!raw)return;let data=null;try{data=JSON.parse(raw);}catch(e){return;}if(!data||typeof data!=="object")return;S=defaultState();if(data.config&&typeof data.config==="object"){S.config={brandName:str(data.config.brandName,40)||"PaseaCosta",whatsapp:str(data.config.whatsapp,20)||"573000000000",password:str(data.config.password||data.config.adminPin,6)||DEFAULT_PASSWORD};}if(data.theme==="auto"||data.theme==="light"||data.theme==="dark")S.theme=data.theme;if(CLIENT_IDS.includes(data.clientTab))S.clientTab=data.clientTab;if(ADMIN_IDS.includes(data.adminTab))S.adminTab=data.adminTab;if(PLANS.some(p=>p.id===data.plan))S.plan=data.plan;if(data.cycle===1||data.cycle===3)S.cycle=data.cycle;if(typeof data.startedAt==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(data.startedAt))S.startedAt=data.startedAt;if(Array.isArray(data.pets))data.pets.forEach(p=>{const np=normalizePet(p);if(np)S.pets.push(np);});if(Array.isArray(data.walks)){const seen=new Set();data.walks.forEach(w=>{const nw=normalizeWalk(w);if(!nw)return;const k=nw.petId+"|"+nw.date+"|"+nw.slot;if(seen.has(k))return;seen.add(k);S.walks.push(nw);});}if(Array.isArray(data.employees))data.employees.forEach(e=>{const ne=normalizeEmployee(e);if(ne)S.employees.push(ne);});if(Array.isArray(data.notifs))S.notifs=data.notifs.filter(n=>n&&typeof n.text==="string").slice(0,30);if(Array.isArray(data.chat))S.chat=data.chat.filter(m=>m&&(m.from==="me"||m.from==="walker")).slice(-40);}
+/* === SEED === */
+function ensureSeed(){if(S.employees.length===0){S.employees=[{id:"e_carlos",name:"Carlos Mejía",phone:"300 111 2233",photo:demoPhoto("🧑","#0B5D75","#0E8FA8"),city:"Atlántico",zones:["Barranquilla · Norte","Barranquilla · Riomar"],status:"active",rating:4.9,walksDone:156,notes:"",createdAt:Date.now()-90*864e5},{id:"e_yuliana",name:"Yuliana Ramírez",phone:"301 222 3344",photo:demoPhoto("👩","#0E8FA8","#5CC3DE"),city:"Bogotá D.C.",zones:["Bogotá · Chapinero","Bogotá · Usaquén"],status:"active",rating:4.8,walksDone:98,notes:"",createdAt:Date.now()-60*864e5},{id:"e_andres",name:"Andrés Pérez",phone:"302 333 4455",photo:demoPhoto("🧔","#047857","#34D399"),city:"Antioquia",zones:["Medellín · El Poblado","Medellín · Laureles"],status:"active",rating:4.7,walksDone:74,notes:"",createdAt:Date.now()-45*864e5},{id:"e_daniela",name:"Daniela Torres",phone:"303 444 5566",photo:demoPhoto("👩‍🦰","#B91C1C","#F87171"),city:"Valle del Cauca",zones:["Cali · Sur"],status:"inactive",rating:4.6,walksDone:43,notes:"",createdAt:Date.now()-30*864e5}];}if(S.pets.filter(p=>!p.mine).length===0){S.pets.push({id:"p_luna",mine:false,name:"Luna",breed:"Golden Retriever",size:"Mediano (10 a 25 kg)",age:"3",ownerName:"Marcela Ruiz",phone:"310 555 6666",email:"marcela@example.com",city:"Bogotá D.C.",zone:"Bogotá · Chapinero",address:"Cra 7 # 65-10, Apto 502",notes:"Tímida con otros perros",photo:demoPhoto("🐕","#FEF3C7","#F5A623"),plan:"estandar",cycle:1,createdAt:Date.now()-20*864e5},{id:"p_max",mine:false,name:"Max",breed:"Criollo",size:"Grande (más de 25 kg)",age:"5",ownerName:"Andrés Gómez",phone:"311 666 7777",email:"andres@example.com",city:"Antioquia",zone:"Medellín · Laureles",address:"Cl 45 # 42-15",notes:"Tira del collar, usar arnés",photo:demoPhoto("🐕‍🦺","#E0F2FE","#0E8FA8"),plan:"premium",cycle:3,createdAt:Date.now()-15*864e5},{id:"p_nala",mine:false,name:"Nala",breed:"French Poodle",size:"Pequeño (hasta 10 kg)",age:"2",ownerName:"Paola Vargas",phone:"312 777 8888",email:"paola@example.com",city:"Atlántico",zone:"Barranquilla · Norte",address:"Cra 54 # 72-20",notes:"",photo:demoPhoto("🐩","#D1FAE5","#34D399"),plan:"basico",cycle:1,createdAt:Date.now()-10*864e5});}if(S.walks.length===0){const today=todayYMD();const walkers=S.employees.filter(e=>e.status==="active");const pets=S.pets.filter(p=>!p.mine);if(pets.length&&walkers.length){const emojis=["🐕","🐩","🦴","🐾","🌳","🏞️"];for(let i=1;i<=10;i++){const pet=pets[i%pets.length];const walker=walkers.find(w=>w.city===pet.city)||walkers[0];S.walks.push({id:"w_demo_"+i,petId:pet.id,date:addDays(today,-i),slot:SLOTS[i%SLOTS.length].id,walkerId:walker.id,status:"done",photos:[{id:"ph_"+i,src:demoPhoto(emojis[i%emojis.length],["#FEF3C7","#E0F2FE","#D1FAE5"][i%3],["#F5A623","#0E8FA8","#34D399"][i%3]),at:Date.now()-i*864e5}],notes:"",rating:[5,5,4,5,5,4,5,5,4,5][i%10],trackIdx:0,distance:0,createdAt:Date.now()-i*864e5});}for(let i=0;i<5;i++){const pet=pets[i%pets.length];const walker=walkers.find(w=>w.city===pet.city)||walkers[0];S.walks.push({id:"w_up_"+i,petId:pet.id,date:addDays(today,i),slot:SLOTS[(i+2)%SLOTS.length].id,walkerId:walker.id,status:"scheduled",photos:[],notes:"",rating:0,trackIdx:0,distance:0,createdAt:Date.now()});}}save();}}
+/* === HELPERS === */
+const getPlan=id=>PLANS.find(p=>p.id===id)||null;
+const planPrice=plan=>S.cycle===3?Math.round(plan.price*0.9):plan.price;
+const planPriceFor=(id,cycle)=>{const p=getPlan(id);if(!p)return 0;return cycle===3?Math.round(p.price*0.9):p.price;};
+const planBilled=plan=>planPrice(plan)*S.cycle;
+const slotLabel=id=>{const s=SLOTS.find(x=>x.id===id);return s?s.label:id;};
+const getEmployee=id=>S.employees.find(e=>e.id===id)||null;
+const getPet=id=>S.pets.find(p=>p.id===id)||null;
+const myPet=()=>S.pets.find(p=>p.mine)||null;
+const myWalks=()=>{const p=myPet();return p?S.walks.filter(w=>w.petId===p.id):[];};
+const walksOfPet=id=>S.walks.filter(w=>w.petId===id);
+const usedInFor=(petId,mk)=>{let n=0;for(const w of S.walks)if(w.petId===petId&&w.date.slice(0,7)===mk)n++;return n;};
+const autoAssignWalker=pet=>{if(!pet)return null;const eligible=S.employees.filter(e=>e.status==="active"&&(e.city===pet.city||(e.zones&&e.zones.includes(pet.zone))));if(!eligible.length)return null;return eligible[hashStr((pet.name||"")+"|"+(pet.zone||""))%eligible.length].id;};
+const sortWalksAsc=(a,b)=>a.date!==b.date?(a.date<b.date?-1:1):(a.slot<b.slot?-1:(a.slot>b.slot?1:0));
+const sortWalksDesc=(a,b)=>-sortWalksAsc(a,b);
+const nextRenewal=(start,cycle)=>{const today=todayYMD();let d=addMonths(start||today,cycle),g=0;while(d<=today&&g++<500)d=addMonths(d,cycle);return d;};
+const planRevenueOf=pet=>{if(!pet.plan)return 0;const plan=getPlan(pet.plan);if(!plan)return 0;const m=planPriceFor(pet.plan,pet.cycle);return m*(pet.cycle===3?3:1);};
+const walksStatus=(petId,mk)=>{const arr=S.walks.filter(w=>w.petId===petId&&w.date.slice(0,7)===mk);return {total:arr.length,done:arr.filter(w=>w.status==="done").length,scheduled:arr.filter(w=>w.status==="scheduled").length,active:arr.filter(w=>w.status==="active").length,cancelled:arr.filter(w=>w.status==="cancelled").length};};
+const getActiveWalk=petId=>S.walks.find(w=>w.petId===petId&&w.status==="active")||null;
+const activeWalkOf=petId=>S.walks.find(w=>w.petId===petId&&w.status==="active")||null;
+/* === TRACKING SIMULATION === */
+function petRoute(pet){const seed=hashStr((pet&&pet.id||"x")+(pet&&pet.zone||""));const home={x:50,y:86};const pts=[home];const waypoints=[{x:50,y:70},{x:30,y:64},{x:24,y:45},{x:38,y:30},{x:60,y:28},{x:76,y:44},{x:72,y:64},{x:56,y:72},home];for(let i=1;i<waypoints.length;i++){const a=waypoints[i-1],b=waypoints[i];const segs=4;for(let s=1;s<=segs;s++){const t=s/segs;const jitter=(((seed>>(i*3+s))&0xFF)/255-0.5)*3;pts.push({x:Math.max(6,Math.min(94,a.x+(b.x-a.x)*t+jitter)),y:Math.max(6,Math.min(94,a.y+(b.y-a.y)*t+jitter))});}}return pts;}
+function startTrackTimer(walkId){stopTrackTimer();trackTimer=setInterval(()=>{const walk=S.walks.find(w=>w.id===walkId);if(!walk||walk.status!=="active"){stopTrackTimer();return;}advanceTracking(walk);},1400);}
+function stopTrackTimer(){if(trackTimer){clearInterval(trackTimer);trackTimer=null;}}
+function startTracking(walk){const pet=getPet(walk.petId);if(!pet){toast("Sin mascota");return;}if(walk.status==="active")return;walk.status="active";walk.startedAt=Date.now();walk.route=petRoute(pet);walk.trackIdx=0;walk.distance=0;save();startTrackTimer(walk.id);trackingPetId=pet.id;notify("Paseo iniciado para "+pet.name);toast("Rastreo en vivo activado");if(S.role==="client"&&S.clientTab==="rastreo")render();if(S.role==="admin"&&S.adminTab==="paseos")render();}
+function advanceTracking(walk){const pet=getPet(walk.petId);if(!pet){stopTrackTimer();return;}if(!walk.route||!walk.route.length)walk.route=petRoute(pet);const maxIdx=walk.route.length-1;walk.trackIdx=Math.min((walk.trackIdx||0)+1,maxIdx);walk.distance=Math.round(((walk.distance||0)+0.06)*100)/100;if(walk.trackIdx>0&&walk.trackIdx%12===0&&walk.trackIdx<maxIdx){const idx=walk.photos.length;const emojis=["🐕","🌳","🐾","🏞️","🦴","🌻"];walk.photos.push({id:"ph_"+uid(),src:demoPhoto(emojis[idx%emojis.length],["#FEF3C7","#E0F2FE","#D1FAE5"][idx%3],["#F5A623","#0E8FA8","#34D399"][idx%3]),at:Date.now()});}save();if(S.role==="client"&&S.clientTab==="rastreo"&&trackingPetId===pet.id)updateTrackingDOM();if(walk.trackIdx>=maxIdx){setTimeout(()=>finishTracking(walk.id),900);}}
+function finishTracking(walkId){const walk=S.walks.find(w=>w.id===walkId);if(!walk){stopTrackTimer();return;}walk.status="done";walk.finishedAt=Date.now();stopTrackTimer();save();const pet=getPet(walk.petId);notify("Paseo completado"+(pet?" para "+pet.name:""));toast("Paseo completado");if(S.role==="client"||S.role==="admin")render();}
+function updateTrackingDOM(){const pet=myPet();if(!pet)return;const walk=getActiveWalk(pet.id);if(!walk)return;const route=walk.route||petRoute(pet);const idx=walk.trackIdx||0;const pos=route[Math.min(idx,route.length-1)];const walkerEl=document.querySelector(".track-walker");const pulseEl=document.querySelector(".track-pulse");const labelEl=document.querySelector(".track-label");const doneEl=document.querySelector(".route-done");const remainEl=document.querySelector(".route-remaining");const toStr=pts=>pts.map(p=>p.x.toFixed(1)+","+p.y.toFixed(1)).join(" ");if(walkerEl){walkerEl.setAttribute("cx",pos.x);walkerEl.setAttribute("cy",pos.y);}if(pulseEl){pulseEl.setAttribute("cx",pos.x);pulseEl.setAttribute("cy",pos.y);}if(labelEl){labelEl.setAttribute("x",pos.x);labelEl.setAttribute("y",pos.y-5);}if(doneEl)doneEl.setAttribute("points",toStr(route.slice(0,idx+1)));if(remainEl)remainEl.setAttribute("points",toStr(route.slice(idx)));const distEl=$("trackDist");if(distEl)distEl.textContent=(walk.distance||0).toFixed(2);const progEl=$("trackProgress");if(progEl)progEl.textContent=Math.round(idx/(route.length-1)*100)+"%";const timeEl=$("trackTime");if(timeEl&&walk.startedAt){const secs=Math.floor((Date.now()-walk.startedAt)/1000);timeEl.textContent=Math.floor(secs/60)+":"+pad2(secs%60);}}
+/* === RIPPLE === */
+function attachRipple(btn,e){const rect=btn.getBoundingClientRect();const size=Math.max(rect.width,rect.height);const x=(e.clientX||rect.left+rect.width/2)-rect.left-size/2;const y=(e.clientY||rect.top+rect.height/2)-rect.top-size/2;const ripple=document.createElement("span");ripple.className="ripple";ripple.style.width=size+"px";ripple.style.height=size+"px";ripple.style.left=x+"px";ripple.style.top=y+"px";btn.appendChild(ripple);setTimeout(()=>ripple.remove(),600);}
+/* === ANIMATED COUNTERS === */
+function animateCounters(){
+  const els=document.querySelectorAll("[data-count]");
+  els.forEach(el=>{
+    const raw=el.dataset.count;
+    const target=parseFloat(raw);
+    const isMoney=el.dataset.money==="1";
+    const prefix=el.dataset.prefix||"";
+    const suffix=el.dataset.suffix||"";
+    if(isNaN(target))return;
+    const decimals=(String(raw).split(".")[1]||"").length;
+    const dur=900;
+    const start=performance.now();
+    function tick(now){
+      const p=Math.min(1,(now-start)/dur);
+      const eased=1-Math.pow(1-p,3);
+      const val=target*eased;
+      let txt;
+      if(isMoney)txt="$"+nf.format(Math.round(val));
+      else if(decimals)txt=val.toFixed(decimals);
+      else txt=nf.format(Math.round(val));
+      el.textContent=prefix+txt+suffix;
+      if(p<1)requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+}
+/* === TOAST === */
+const toastEl=$("toast"),toastMsg=$("toastmsg"),toastBtn=$("toastbtn");
+let toastAction=null,toastTimer=null;
+function hideToast(){clearTimeout(toastTimer);toastEl.classList.remove("on");toastAction=null;}
+function toast(msg,opts){toastMsg.textContent=msg;if(opts&&opts.action){toastAction=opts.action.fn;toastBtn.textContent=opts.action.label;toastBtn.hidden=false;toastEl.classList.add("has-action");}else{toastAction=null;toastBtn.hidden=true;toastEl.classList.remove("has-action");}toastEl.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(hideToast,opts&&opts.action?6000:2400);}
+toastBtn.addEventListener("click",()=>{const fn=toastAction;hideToast();if(fn)fn();});
+/* === NOTIFS === */
+function notify(text){S.notifs.unshift({id:uid(),text,at:Date.now(),read:false});S.notifs=S.notifs.slice(0,30);save();updateBell();if(S.notifOpen)renderNotifPanel();}
+function updateBell(){const b=$("bellBadge");if(!b)return;const u=S.notifs.filter(n=>!n.read).length;if(u>0){b.textContent=u>9?"9+":String(u);b.hidden=false;}else b.hidden=true;}
+function renderNotifPanel(){const p=$("notifPanel");if(!p)return;if(!S.notifOpen){p.hidden=true;return;}p.hidden=false;let h='<div class="notif-head"><strong>Notificaciones</strong>'+(S.notifs.length?'<button type="button" data-act="readnotifs">Marcar leídas</button>':'')+'</div><div class="notif-list">';if(!S.notifs.length)h+='<div class="notif"><div><span class="note">Sin notificaciones.</span></div></div>';else S.notifs.forEach(n=>{h+='<div class="notif '+(n.read?'read':'unread')+'"><span class="dot"></span><div><div>'+esc(n.text)+'</div><time>'+esc(timeAgo(n.at))+'</time></div></div>';});h+='</div>';p.innerHTML=h;}
+function toggleNotifs(open){S.notifOpen=typeof open==="boolean"?open:!S.notifOpen;$("bellBtn").setAttribute("aria-expanded",S.notifOpen?"true":"false");renderNotifPanel();}
+function markAllRead(){S.notifs.forEach(n=>{n.read=true;});save();updateBell();renderNotifPanel();}
+/* === CHAT === */
+function ensureChat(){const pet=myPet();if(!S.chat.length&&pet){const w=getEmployee(autoAssignWalker(pet));S.chat.push({id:uid(),from:"walker",text:"Hola, soy "+(w?w.name:"tu paseador")+", tu paseador asignado. ¿Alguna indicación para el paseo?",at:Date.now()});save();}}
+function renderChat(){const m=$("chatMsgs");if(!m)return;m.innerHTML=S.chat.map(msg=>{const t=new Date(msg.at),hh=pad2(t.getHours())+":"+pad2(t.getMinutes());return '<div class="msg '+(msg.from==="me"?"me":"walker")+'">'+esc(msg.text)+'<time>'+hh+'</time></div>';}).join("");m.scrollTop=m.scrollHeight;}
+function openChat(){if(!myPet()){toast("Registra tu mascota primero");go("mascota");return;}ensureChat();S.chatOpen=true;const sub=$("chatSub"),w=getEmployee(autoAssignWalker(myPet()));if(sub)sub.textContent=w?w.name+" · responde en minutos":"Normalmente responde en minutos";$("chatModal").hidden=false;renderChat();setTimeout(()=>{const i=$("chatInput");if(i)i.focus();},50);}
+function closeChat(){S.chatOpen=false;$("chatModal").hidden=true;}
+function sendChat(text){const t=str(text,200);if(!t)return;S.chat.push({id:uid(),from:"me",text:t,at:Date.now()});save();renderChat();setTimeout(()=>{S.chat.push({id:uid(),from:"walker",text:REPLIES[S.chat.length%REPLIES.length],at:Date.now()});save();if(S.chatOpen)renderChat();},1300);}
+/* === TEMA === */
+const THEME_ORDER=["auto","light","dark"];
+const THEME_LABEL={auto:"Auto",light:"Claro",dark:"Oscuro"};
+function applyTheme(){const r=document.documentElement;if(S.theme==="light"||S.theme==="dark")r.setAttribute("data-theme",S.theme);else r.removeAttribute("data-theme");$("themeBtn").setAttribute("aria-label","Tema "+(THEME_LABEL[S.theme]||"Auto")+". Toca para cambiar.");}
+/* === HERO + ROLE === */
+function heroHTML(){
+  return '<section class="hero">'+
+    '<span class="hero-kicker">Disponible en toda Colombia</span>'+
+    '<h1>Paseos diarios para tu perro, con paseadores verificados.</h1>'+
+    '<p>Elige un plan mensual, registra a tu mascota y agenda paseos. Chat directo con tu paseador, foto en cada salida y calificación del servicio.</p>'+
+    '<div class="hero-art">'+HERO_ART+
+      '<span class="hero-pill p1">✓ Paseador verificado</span>'+
+      '<span class="hero-pill p2">📍 GPS en vivo</span>'+
+      '<span class="hero-pill p3">📸 Foto en cada paseo</span>'+
+    '</div>'+
+    '<div class="hero-stats">'+
+      '<div class="hstat"><span class="hicon">🏙️</span><strong data-count="8" data-prefix="+">+8</strong><span>ciudades</span></div>'+
+      '<div class="hstat"><span class="hicon">🦮</span><strong data-count="200" data-prefix="+">+200</strong><span>paseadores</span></div>'+
+      '<div class="hstat"><span class="hicon">⭐</span><strong data-count="4.9" data-suffix="★">4.9★</strong><span>calificación</span></div>'+
+      '<div class="hstat"><span class="hicon">🐾</span><strong data-count="5000" data-prefix="+">+5.000</strong><span>paseos</span></div>'+
+    '</div>'+
+    '<div class="hero-cta"><button type="button" class="btn primary" data-act="goto" data-tab="planes">Ver planes</button><button type="button" class="btn alt" data-act="goto" data-tab="mascota">Registrar mascota</button></div>'+
+    '</section>';
+}
+function applyRole(){const lockBtn=$("lockBtn");if(S.role==="admin"){lockBtn.classList.add("unlocked");lockBtn.setAttribute("aria-label","Panel de administración activo. Toca para volver a modo cliente.");$("heroWrap").innerHTML="";$("fabWa").hidden=true;}else{lockBtn.classList.remove("unlocked");lockBtn.setAttribute("aria-label","Abrir panel de administración.");$("heroWrap").innerHTML=heroHTML();$("fabWa").hidden=false;}const wa="https://wa.me/"+(S.config.whatsapp||"573000000000");$("waLink").href=wa;$("fabWa").href=wa;$("brandName").textContent=S.config.brandName||"PaseaCosta";$("brandMark").textContent=(S.config.brandName||"P").charAt(0).toUpperCase();$("footBrand").textContent=(S.config.brandName||"PaseaCosta")+" · Colombia";}
+function openPinModal(){$("pinModal").hidden=false;const i=$("pinInput");if(i){i.value="";i.focus();}}
+function closePinModal(){$("pinModal").hidden=true;}
+function tryEnterAdmin(pin){if(String(pin)===String(S.config.password)){S.role="admin";S.adminTab="panel";save();closePinModal();ensureSeed();applyRole();buildTabs();render();toast("Panel de administración");}else{const e=$("e-pin");if(e){e.textContent="Contraseña incorrecta";e.hidden=false;}const i=$("pinInput");if(i){i.value="";i.focus();}setTimeout(()=>{const e2=$("e-pin");if(e2)e2.hidden=true;},2000);}}
+/* === TABS === */
+const tabsEl=$("tabs"),viewEl=$("v");
+const currentTabs=()=>S.role==="admin"?TABS_ADMIN:TABS_CLIENT;
+const currentTabKey=()=>S.role==="admin"?S.adminTab:S.clientTab;
+const setCurrentTab=t=>{if(S.role==="admin")S.adminTab=t;else S.clientTab=t;};
+const currentTabIds=()=>S.role==="admin"?ADMIN_IDS:CLIENT_IDS;
+function buildTabs(){tabsEl.className=S.role==="admin"?"admin-nav":"";tabsEl.innerHTML=currentTabs().map(t=>'<button type="button" role="tab" id="tab-'+t[0]+'" data-tab="'+t[0]+'" aria-controls="v" aria-selected="false" tabindex="-1">'+t[1]+'</button>').join("");}
+function syncTabs(){const a=currentTabKey();tabsEl.querySelectorAll("[data-tab]").forEach(b=>{const on=b.dataset.tab===a;b.setAttribute("aria-selected",on?"true":"false");b.tabIndex=on?0:-1;});viewEl.setAttribute("role","tabpanel");viewEl.setAttribute("aria-labelledby","tab-"+a);}
+function go(tab){const valid=currentTabIds();if(!valid.includes(tab))tab=valid[0];setCurrentTab(tab);save();try{history.replaceState(null,"","#"+tab);}catch(e){}render();}
+/* === RENDER === */
+function render(){syncTabs();const a=currentTabKey();if(S.role==="client"){if(a==="planes")viewEl.innerHTML=viewPlans();else if(a==="mascota")viewEl.innerHTML=viewPet();else if(a==="paseos")viewEl.innerHTML=viewWalks();else if(a==="rastreo")viewEl.innerHTML=viewTracking();updateWalkHint();}else{if(a==="panel")viewEl.innerHTML=viewDashboard();else if(a==="clientes")viewEl.innerHTML=viewClients();else if(a==="empleados")viewEl.innerHTML=viewEmployees();else if(a==="paseos")viewEl.innerHTML=viewAdminWalks();else if(a==="fotos")viewEl.innerHTML=viewPhotos();else if(a==="stats")viewEl.innerHTML=viewStats();else if(a==="avisos")viewEl.innerHTML=viewNotifs();else if(a==="config")viewEl.innerHTML=viewConfig();}updateBell();setTimeout(animateCounters,50);}
+/* === CLIENTE: PLANES === */
+function viewPlans(){const cyc=S.cycle,current=getPlan(S.plan);let h="";if(current){h+='<div class="banner"><div><strong>Tu plan: '+esc(current.name)+'</strong><span class="note"> · '+cop(planPrice(current))+' al mes'+(cyc===3?" · "+cop(planBilled(current))+" cada 3 meses":"")+'</span></div><button class="btn small alt" type="button" data-act="goto" data-tab="'+(myPet()?"paseos":"mascota")+'">'+(myPet()?"Ver mis paseos":"Registrar mascota")+'</button></div>';}h+='<div class="cyclebar"><div class="switch" role="group" aria-label="Ciclo de facturación"><button type="button" data-act="cycle" data-cycle="1" aria-pressed="'+(cyc===1)+'">Mensual</button><button type="button" data-act="cycle" data-cycle="3" aria-pressed="'+(cyc===3)+'">Trimestral · −10%</button></div><p class="note">'+(cyc===3?"Pagas 3 meses y ahorras 10 %.":"Sin contrato. Cancela cuando quieras.")+'</p></div>';h+='<div class="plans">';PLANS.forEach(p=>{const isCur=S.plan===p.id;const m=planPrice(p);h+='<article class="plan'+(p.top?" top":"")+'"><div class="plan-head"><span class="plan-name">'+esc(p.name)+'</span>'+(isCur?'<span class="plan-tag current">Actual</span>':(p.top?'<span class="plan-tag">Popular</span>':''))+'</div><div class="plan-price"><strong>'+cop(m)+'</strong><span>/mes</span></div><p class="plan-per">'+esc(p.per)+' · '+p.walks+' paseos al mes</p>'+(cyc===3?'<p class="plan-billed">'+cop(planBilled(p))+' cada 3 meses</p>':'')+'<ul class="plan-feats">'+p.features.slice(0,4).map(f=>'<li>'+esc(f)+'</li>').join("")+'</ul><button class="btn'+(p.top&&!isCur?" primary":" alt")+'" type="button" data-act="pick" data-id="'+p.id+'"'+(isCur?" disabled":"")+'>'+(isCur?"Plan actual":"Elegir "+esc(p.name))+'</button></article>';});h+='</div>';h+='<ul class="trust"><li>Paseadores verificados</li><li>Foto y GPS en cada paseo</li><li>Chat con tu paseador</li><li>Sin permanencia</li><li>Pago seguro Wompi / ePayco</li></ul>';h+='<section class="card"><h2>Lo que dicen nuestras familias</h2><div class="testimonials" style="margin-top:12px">'+TESTIMONIALS.map(t=>'<div class="testimonial"><div class="stars" aria-label="'+t.stars+' de 5 estrellas">'+'★'.repeat(t.stars)+'</div><p>«'+esc(t.text)+'»</p><div class="who"><div class="who-avatar" aria-hidden="true">'+esc(t.name.charAt(0))+'</div><div><strong>'+esc(t.name)+'</strong><span>'+esc(t.city)+'</span></div></div></div>').join("")+'</div></section>';h+='<section class="card"><h2>Preguntas frecuentes</h2>'+FAQ.map(qa=>'<details><summary>'+esc(qa[0])+'</summary><p>'+esc(qa[1])+'</p></details>').join("")+'</section>';return h;}
+/* === CLIENTE: MASCOTA === */
+function viewPet(){const pet=myPet();if(pet&&!S.editing)return petSummary(pet);return petForm(pet);}
+function petForm(pet){const m=pet||{};const zona=ALL_ZONES.includes(m.zone)?m.zone:ALL_ZONES[0];const tam=SIZES.includes(m.size)?m.size:SIZES[1];const zoneOpts=CITIES.map(g=>'<optgroup label="'+esc(g.group)+'">'+g.zones.map(z=>'<option value="'+esc(z)+'"'+(z===zona?" selected":"")+'>'+esc(z)+'</option>').join("")+'</optgroup>').join("");const sizeOpts=SIZES.map(s=>'<option'+(s===tam?" selected":"")+'>'+esc(s)+'</option>').join("");const breedOpts=BREEDS.map(b=>'<option value="'+esc(b)+'">').join("");
+  return '<form class="card" data-form="pet" novalidate>'+
+    '<h2>'+(pet?"Editar mascota":"Registra a tu mascota")+'</h2>'+
+    '<p class="note">Con estos datos el paseador sabrá cómo recogerla y qué cuidados necesita.</p>'+
+    '<div class="pethead" style="margin-bottom:16px">'+
+      '<div class="avatar lg" id="petPhotoPreview">'+(m.photo?'<img src="'+esc(m.photo)+'" alt="">':'<span aria-hidden="true" style="font-size:1.5rem">🐕</span>')+'</div>'+
+      '<div class="uploader">'+
+        '<input type="file" id="petPhotoCam" accept="image/*" capture="environment" data-upload="pet" hidden>'+
+        '<input type="file" id="petPhotoFile" accept="image/*" data-upload="pet" hidden>'+
+        '<button type="button" class="btn alt small" data-act="petcam">📷 Tomar foto</button>'+
+        '<button type="button" class="btn alt small" data-act="petupload">🖼️ Subir foto</button>'+
+        (m.photo?'<button type="button" class="btn alt small danger" data-act="petclearphoto">Quitar</button>':'')+
+        '<input type="hidden" id="petPhoto" value="'+esc(m.photo||"")+'">'+
+      '</div>'+
+    '</div>'+
+    '<label for="n">Nombre de la mascota *</label><input id="n" value="'+esc(m.name||"")+'" maxlength="30" required placeholder="Ej.: Rocky" aria-describedby="e-n"><p class="err" id="e-n" hidden></p>'+
+    '<div class="row"><div><label for="ra">Raza</label><input id="ra" value="'+esc(m.breed||"")+'" maxlength="40" list="razas" placeholder="Ej.: Criollo"><datalist id="razas">'+breedOpts+'</datalist></div><div><label for="tm">Tamaño</label><select id="tm">'+sizeOpts+'</select></div></div>'+
+    '<div class="row"><div><label for="ed">Edad (años)</label><input id="ed" type="number" min="0" max="25" inputmode="numeric" value="'+esc(m.age||"")+'"></div><div><label for="tl">Teléfono de contacto</label><input id="tl" type="tel" value="'+esc(m.phone||"")+'" maxlength="20"></div></div>'+
+    '<label for="zn">Ciudad y zona</label><select id="zn">'+zoneOpts+'</select>'+
+    '<label for="dr">Dirección de recogida *</label><input id="dr" value="'+esc(m.address||"")+'" maxlength="120" required placeholder="Calle, número y apartamento" aria-describedby="e-dr"><p class="err" id="e-dr" hidden></p>'+
+    '<label for="nt">Cuidados especiales</label><textarea id="nt" rows="3" maxlength="300" placeholder="Alergias, miedo a otros perros, tira del collar...">'+esc(m.notes||"")+'</textarea>'+
+    '<div class="actions"><button class="btn primary" type="submit">'+(pet?"Guardar cambios":"Guardar mascota")+'</button>'+(pet?'<button class="btn alt" type="button" data-act="cancelpet">Cancelar</button>':'')+'</div></form>';}
+function petSummary(p){const initial=(p.name||"?").charAt(0).toUpperCase();const rows=[];if(p.breed)rows.push(["Raza",p.breed]);if(p.size)rows.push(["Tamaño",p.size]);if(p.age)rows.push(["Edad",p.age+(Number(p.age)===1?" año":" años")]);if(p.zone)rows.push(["Zona",p.zone]);rows.push(["Recogida",p.address]);if(p.phone)rows.push(["Teléfono",p.phone]);if(p.notes)rows.push(["Cuidados",p.notes]);const walker=getEmployee(autoAssignWalker(p));return '<div class="card"><div class="pethead">'+(p.photo?'<div class="avatar lg"><img src="'+esc(p.photo)+'" alt=""></div>':'<div class="avatar lg">'+esc(initial)+'</div>')+'<div><h2>'+esc(p.name)+'</h2><p class="note">'+esc(p.breed||"Sin raza")+(p.size?" · "+esc(p.size):"")+'</p></div></div>'+(walker?'<p class="note" style="margin-top:10px">Paseador asignado: <strong>'+esc(walker.name)+'</strong></p>':'')+'<dl class="facts">'+rows.map(r=>'<div><dt>'+esc(r[0])+'</dt><dd>'+esc(r[1])+'</dd></div>').join("")+'</dl><div class="actions"><button class="btn alt" type="button" data-act="editpet">Editar</button><button class="btn alt" type="button" data-act="openchat">Chatear con el paseador</button></div></div>';}
+/* === CLIENTE: PASEOS === */
+function viewOnboarding(){const plan=getPlan(S.plan),pet=myPet();return '<div class="card"><h2>Empecemos</h2><p class="note">Para agendar paseos necesitas un plan activo y los datos de tu mascota.</p><ol class="steps"><li class="'+(plan?"ok":"")+'"><div><strong>Elige tu plan</strong><span class="note">'+(plan?esc(plan.name)+" · "+cop(planPrice(plan))+" al mes":"Planes desde "+cop(PLANS[0].price)+" al mes")+'</span></div>'+(plan?'':'<button class="btn small alt" type="button" data-act="goto" data-tab="planes">Ver planes</button>')+'</li><li class="'+(pet?"ok":"")+'"><div><strong>Registra tu mascota</strong><span class="note">'+(pet?esc(pet.name):"Nombre, zona y dirección de recogida")+'</span></div>'+(pet?'':'<button class="btn small alt" type="button" data-act="goto" data-tab="mascota">Registrar</button>')+'</li><li><div><strong>Agenda tus paseos</strong><span class="note">Elige fecha y horario, o repítelos 4 semanas</span></div></li></ol></div>';}
+function walkRowClient(w,isPast){const d=parseYMD(w.date),today=todayYMD(),tomorrow=addDays(today,1);const isToday=w.date===today;const dayName=cap(DAYS[d.getDay()]);const rated=w.rating>0;const dateLabel=d.getDate()+" de "+MONTHS[d.getMonth()];const walker=getEmployee(w.walkerId);let badge;if(w.status==="cancelled")badge='<span class="badge danger">Cancelado</span>';else if(w.status==="active")badge='<span class="badge live">En curso</span>';else if(isPast)badge=rated?'<span class="badge ok">'+'★'.repeat(w.rating)+'</span>':'<span class="badge">Realizado</span>';else if(isToday)badge='<span class="badge live">Hoy</span>';else if(w.date===tomorrow)badge='<span class="badge">Mañana</span>';else badge='<span class="badge">Programado</span>';let ratingUI="";if(isPast&&w.status!=="cancelled"&&!rated){ratingUI='<div class="rate" role="group" aria-label="Califica el paseo"><span class="note">Califica:</span>'+[1,2,3,4,5].map(n=>'<button type="button" data-act="rate" data-id="'+esc(w.id)+'" data-stars="'+n+'" aria-label="'+n+' estrellas">★</button>').join("")+'</div>';}let photosUI="";if(w.photos&&w.photos.length){photosUI='<div class="photo-strip">'+w.photos.slice(0,4).map(p=>'<img class="photo-thumb" src="'+esc(p.src)+'" alt="Foto del paseo" data-act="openphoto" data-src="'+esc(p.src)+'">').join("")+(w.photos.length>4?'<span class="note" style="align-self:center">+'+(w.photos.length-4)+'</span>':'')+'</div>';}return '<div class="walk'+(isPast?" past":"")+'"><div class="datebox" aria-hidden="true"><span class="dnum">'+d.getDate()+'</span><span class="dmon">'+esc(MONTHS[d.getMonth()].slice(0,3))+'</span></div><div class="walkmain"><div class="walktitle"><strong>'+esc(dayName)+'</strong>'+badge+'</div><span class="note">'+esc(dateLabel)+' · '+esc(slotLabel(w.slot))+(walker?" · "+esc(walker.name):" · por asignar")+'</span>'+photosUI+ratingUI+'</div>'+(isPast||w.status==="cancelled"?"":'<div class="walk-actions">'+(w.status==="active"?'<button class="btn primary small" type="button" data-act="goto" data-tab="rastreo">Ver rastreo</button>':'<button class="btn alt small" type="button" data-act="delwalk" data-id="'+esc(w.id)+'">Cancelar</button>')+'</div>')+'</div>';}
+function viewWalks(){const plan=getPlan(S.plan),pet=myPet();if(!plan||!pet)return viewOnboarding();const today=todayYMD(),mk=monthKey(today);const used=usedInFor(pet.id,mk),total=plan.walks,left=Math.max(total-used,0);const pct=Math.min(100,Math.round(used/total*100));const walker=getEmployee(autoAssignWalker(pet));const renewal=nextRenewal(S.startedAt,S.cycle);const maxD=addDays(today,60);const mine=myWalks();const activeWalk=activeWalkOf(pet.id);const upcoming=mine.filter(w=>(w.date>=today||w.status==="active")&&w.status!=="cancelled").sort(sortWalksAsc);const past=mine.filter(w=>w.date<today||w.status==="cancelled").sort(sortWalksDesc);let h='<div class="card"><div class="planhead"><div><h2>Plan '+esc(plan.name)+'</h2><p class="note">'+esc(pet.name)+' · paseador '+(walker?esc(walker.name):'por asignar')+'</p></div><span class="badge ok">Activo</span></div><p class="credits"><strong data-count="'+left+'">'+left+'</strong> de '+total+' paseos disponibles en '+esc(monthLabel(mk))+'</p><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+Math.min(used,total)+'"><i style="width:'+pct+'%"></i></div><p class="note">'+cop(planPrice(plan))+' al mes'+(S.cycle===3?" · se cobra "+cop(planBilled(plan))+" cada 3 meses":"")+' · próximo cobro '+esc(fmtFull(renewal))+'</p>'+(activeWalk?'<p class="note" style="color:var(--ok);font-weight:600">● Paseo en curso · <button type="button" class="linkbtn" data-act="goto" data-tab="rastreo">Ver rastreo en vivo</button></p>':(upcoming.length?'<p class="note">Próximo paseo: '+esc(fmtLong(upcoming[0].date))+' · '+esc(slotLabel(upcoming[0].slot))+'</p>':''))+'<div class="actions"><button class="btn small primary" type="button" data-act="openchat">Chat con '+esc(walker?walker.name:'tu paseador')+'</button><button class="btn alt small" type="button" data-act="goto" data-tab="planes">Cambiar plan</button><button class="btn alt small" type="button" data-act="goto" data-tab="mascota">Ver mascota</button></div></div>';
+  let dval=today,sval=SLOTS[0].id,rep=false;if(lastPick&&lastPick.d>=today&&lastPick.d<=maxD){dval=lastPick.d;sval=lastPick.slot;rep=!!lastPick.rep;}
+  h+='<form class="card" data-form="walk" novalidate><h2>Agendar un paseo</h2><div class="row"><div><label for="fd">Fecha</label><input type="date" id="fd" min="'+today+'" max="'+maxD+'" value="'+dval+'" required aria-describedby="e-fd"><p class="err" id="e-fd" hidden></p></div><div><label for="fh">Horario</label><select id="fh">'+SLOTS.map(s=>'<option value="'+s.id+'"'+(s.id===sval?" selected":"")+'>'+esc(s.label)+'</option>').join("")+'</select></div></div><label class="check" for="fr"><input type="checkbox" id="fr"'+(rep?" checked":"")+'> Repetir 4 semanas</label><p class="note" id="hint" aria-live="polite"></p><div class="actions"><button class="btn primary" type="submit">Agendar paseo</button></div></form>';
+  h+='<div class="card"><h2>Próximos paseos</h2>'+(upcoming.length?upcoming.map(w=>walkRowClient(w,false)).join(""):'<p class="empty">Sin paseos programados. Agenda el primero arriba.</p>')+'</div>';
+  if(past.length){const shown=past.slice(0,20);h+='<div class="card"><details><summary>Historial de paseos <span class="badge">'+past.length+'</span></summary><div style="margin-top:6px">'+shown.map(w=>walkRowClient(w,w.status!=="cancelled"&&w.date<today)).join("")+'</div>'+(past.length>shown.length?'<p class="note">Mostrando los últimos '+shown.length+' paseos.</p>':'')+'</details></div>';}
+  return h;}
+function updateWalkHint(){const hint=$("hint");if(!hint)return;const fd=$("fd"),fr=$("fr"),fh=$("fh");if(!fd)return;const pet=myPet(),plan=getPlan(S.plan);if(!pet||!plan)return;const d=fd.value;if(!d){hint.textContent="";return;}const today=todayYMD();const mk=monthKey(d);const usedInMonth=usedInFor(pet.id,mk);const total=plan.walks;const rep=fr&&fr.checked;const count=rep?4:1;const remaining=total-usedInMonth;if(usedInMonth>=total){hint.innerHTML='<span class="warn">Ya usaste tus '+total+' paseos de '+monthLabel(mk)+'. Cambia de plan o espera al próximo mes.</span>';}else if(count>remaining){hint.innerHTML='<span class="warn">Solo te quedan '+remaining+' paseos en '+monthLabel(mk)+'. Con "Repetir 4 semanas" necesitas '+count+'.</span>';}else{hint.textContent=rep?'Se agendarán 4 paseos ('+remaining+' disponibles).':remaining+' paseos disponibles en '+monthLabel(mk)+'.';}}
+/* === CLIENTE: RASTREO === */
+function viewTracking(){const pet=myPet();if(!pet){return '<div class="card"><h2>Rastreo en vivo</h2><p class="note">Registra tu mascota para ver su ubicación durante los paseos.</p><div class="actions"><button class="btn primary" type="button" data-act="goto" data-tab="mascota">Registrar mascota</button></div></div>';}
+  const today=todayYMD();const active=getActiveWalk(pet.id);const next=S.walks.filter(w=>w.petId===pet.id&&w.status==="scheduled"&&w.date>=today).sort(sortWalksAsc)[0];
+  if(active){if(!active.route||!active.route.length)active.route=petRoute(pet);const route=active.route;const idx=active.trackIdx||0;const pos=route[Math.min(idx,route.length-1)];const donePts=route.slice(0,idx+1);const remainPts=route.slice(idx);const toStr=pts=>pts.map(p=>p.x.toFixed(1)+","+p.y.toFixed(1)).join(" ");const walker=getEmployee(active.walkerId);const petName=pet.name;const walkerName=walker?walker.name.split(" ")[0]:"Paseador";
+    let h='<div class="card"><h2>Rastreo en vivo</h2><p class="note">Sigue a '+esc(petName)+' durante el paseo. El punto azul es tu mascota.</p>'+
+      '<div class="tracking-map" style="margin-top:12px"><svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block" role="img" aria-label="Mapa de rastreo en vivo">'+
+      '<defs><pattern id="tgrid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="var(--line)" stroke-width="0.3" opacity="0.7"/></pattern></defs>'+
+      '<rect width="100" height="100" fill="var(--surface-2)"/><rect width="100" height="100" fill="url(#tgrid)"/>'+
+      '<rect x="6" y="6" width="22" height="16" rx="3" fill="var(--ok-bg)" opacity="0.8"/><text x="17" y="17" font-size="3" text-anchor="middle" fill="var(--ok)" font-weight="600">PARQUE</text>'+
+      '<rect x="70" y="32" width="24" height="18" rx="3" fill="var(--ok-bg)" opacity="0.8"/><text x="82" y="43" font-size="3" text-anchor="middle" fill="var(--ok)" font-weight="600">PARQUE</text>'+
+      '<polyline class="route-remaining" points="'+toStr(remainPts)+'" fill="none" stroke="var(--line-2)" stroke-width="1.2" stroke-dasharray="2 2" stroke-linecap="round"/>'+
+      '<polyline class="route-done" points="'+toStr(donePts)+'" fill="none" stroke="var(--sea)" stroke-width="2" stroke-linecap="round"/>'+
+      '<circle cx="50" cy="86" r="2.5" fill="var(--sun)" stroke="var(--surface)" stroke-width="0.7"/><text x="50" y="94" font-size="3" text-anchor="middle" fill="var(--mut)" font-weight="600">CASA</text>'+
+      '<circle class="track-pulse" cx="'+pos.x+'" cy="'+pos.y+'" r="3" fill="var(--sea)" opacity="0.3"/>'+
+      '<circle class="track-walker" cx="'+pos.x+'" cy="'+pos.y+'" r="2.4" fill="var(--sea)" stroke="var(--surface)" stroke-width="0.8"/>'+
+      '<text class="track-label" x="'+pos.x+'" y="'+(pos.y-5)+'" font-size="3.5" text-anchor="middle" fill="var(--sea)" font-weight="700">'+esc(walkerName)+'</text>'+
+      '</svg></div>'+
+      '<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-top:14px">'+
+      '<div class="kpi accent-sea"><div class="kpi-label">Distancia</div><div class="kpi-value" id="trackDist">'+(active.distance||0).toFixed(2)+'</div><div class="kpi-sub">km recorridos</div></div>'+
+      '<div class="kpi accent-sun"><div class="kpi-label">Tiempo</div><div class="kpi-value" id="trackTime">0:00</div><div class="kpi-sub">en curso</div></div>'+
+      '<div class="kpi accent-ok"><div class="kpi-label">Progreso</div><div class="kpi-value" id="trackProgress">'+Math.round(idx/(route.length-1)*100)+'%</div><div class="kpi-sub">del recorrido</div></div>'+
+      '</div>'+
+      '<div class="admin-item" style="margin-top:14px"><div class="avatar sm">'+(walker&&walker.photo?'<img src="'+esc(walker.photo)+'" alt="">':'🧑')+'</div><div class="main"><strong>'+esc(walker?walker.name:"Paseador")+'</strong><span class="note">'+esc(walker?walker.phone:"")+' · en camino con '+esc(petName)+'</span></div><span class="badge live">En vivo</span></div>'+
+      '<div class="actions"><button class="btn sun" type="button" data-act="finishwalk" data-id="'+esc(active.id)+'">Finalizar paseo</button><button class="btn alt" type="button" data-act="openchat">Chat con '+esc(walkerName)+'</button></div>'+
+      '</div>';return h;}
+  if(next){const walker=getEmployee(next.walkerId);const wName=walker?walker.name:"tu paseador";
+    return '<div class="card"><h2>Rastreo en vivo</h2><p class="note">Cuando el paseo esté en curso podrás ver la ubicación de '+esc(pet.name)+' en tiempo real.</p>'+
+      '<div class="admin-item" style="margin-top:14px"><div class="datebox" aria-hidden="true"><span class="dnum">'+parseYMD(next.date).getDate()+'</span><span class="dmon">'+esc(MONTHS[parseYMD(next.date).getMonth()].slice(0,3))+'</span></div><div class="main"><strong>'+esc(fmtLong(next.date))+' · '+esc(slotLabel(next.slot))+'</strong><span class="note">Paseador: '+esc(wName)+'</span></div><span class="badge">Programado</span></div>'+
+      '<div class="actions"><button class="btn primary" type="button" data-act="startwalk" data-id="'+esc(next.id)+'">▶ Simular paseo activo</button><button class="btn alt" type="button" data-act="goto" data-tab="paseos">Agendar otro paseo</button></div>'+
+      '<p class="note" style="margin-top:10px">En producción, el paseador inicia el paseo desde su app y tú lo ves aquí en vivo.</p></div>';}
+  return '<div class="card"><h2>Rastreo en vivo</h2><p class="note">No tienes paseos programados todavía.</p><div class="actions"><button class="btn primary" type="button" data-act="goto" data-tab="paseos">Agendar un paseo</button></div></div>';}
+/* === ADMIN: DASHBOARD === */
+function computeStats(){const today=todayYMD(),mk=monthKey(today);const totalClients=S.pets.length;const activeClients=S.pets.filter(p=>p.plan).length;const activeEmp=S.employees.filter(e=>e.status==="active").length;const walksThisMonth=S.walks.filter(w=>w.date.slice(0,7)===mk);const doneThisMonth=walksThisMonth.filter(w=>w.status==="done").length;const scheduledThisMonth=walksThisMonth.filter(w=>w.status==="scheduled").length;const activeThisMonth=walksThisMonth.filter(w=>w.status==="active").length;const next7=addDays(today,7);const upcoming=S.walks.filter(w=>w.status==="scheduled"&&w.date>=today&&w.date<=next7);let revenue=0;S.pets.forEach(p=>{revenue+=planRevenueOf(p);});const rated=S.walks.filter(w=>w.rating>0);const avgRating=rated.length?(rated.reduce((s,w)=>s+w.rating,0)/rated.length).toFixed(1):"—";const last7=[];for(let i=6;i>=0;i--){const d=addDays(today,-i);last7.push({label:DAYS_SHORT[parseYMD(d).getDay()],value:S.walks.filter(w=>w.date===d&&w.status==="done").length});}const walkersPerf=S.employees.map(e=>({e,count:S.walks.filter(w=>w.walkerId===e.id&&w.status==="done").length})).sort((a,b)=>b.count-a.count).slice(0,5);return {totalClients,activeClients,activeEmp,doneThisMonth,scheduledThisMonth,activeThisMonth,upcoming,revenue,avgRating,last7,walkersPerf};}
+function ratedCount(){return S.walks.filter(w=>w.rating>0).length;}
+function chartHTML(data){const max=Math.max.apply(null,data.map(d=>d.value).concat([1]));return '<div class="chart">'+data.map(d=>'<div class="chart-col"><div class="chart-bar-wrap">'+(d.value>0?'<span class="chart-val">'+d.value+'</span>':'')+'<div class="chart-bar" style="height:'+(d.value/max*100)+'%"></div></div><div class="chart-label">'+esc(d.label)+'</div></div>').join("")+'</div>';}
+function viewDashboard(){const st=computeStats();let h='<div class="banner admin"><div><strong>Panel de administración</strong><span class="note"> · '+S.pets.length+' clientes · '+S.employees.length+' empleados</span></div><button class="btn small alt" type="button" data-act="goto" data-tab="config">Configuración</button></div>';h+='<div class="kpi-grid"><div class="kpi accent-sea"><div class="kpi-label">Clientes</div><div class="kpi-value" data-count="'+st.totalClients+'">'+st.totalClients+'</div><div class="kpi-sub">'+st.activeClients+' con plan activo</div></div><div class="kpi accent-sun"><div class="kpi-label">Paseos del mes</div><div class="kpi-value" data-count="'+st.doneThisMonth+'">'+st.doneThisMonth+'</div><div class="kpi-sub">'+st.scheduledThisMonth+' programados'+(st.activeThisMonth?' · '+st.activeThisMonth+' en curso':'')+'</div></div><div class="kpi accent-ok"><div class="kpi-label">Empleados activos</div><div class="kpi-value" data-count="'+st.activeEmp+'">'+st.activeEmp+'</div><div class="kpi-sub">de '+S.employees.length+'</div></div><div class="kpi"><div class="kpi-label">Ingresos mensuales</div><div class="kpi-value" data-count="'+st.revenue+'" data-money="1">'+cop(st.revenue)+'</div><div class="kpi-sub">suma de planes activos</div></div><div class="kpi"><div class="kpi-label">Calificación</div><div class="kpi-value">'+st.avgRating+(st.avgRating!=="—"?"★":"")+'</div><div class="kpi-sub">'+ratedCount()+' paseos calificados</div></div><div class="kpi"><div class="kpi-label">Próximos 7 días</div><div class="kpi-value" data-count="'+st.upcoming.length+'">'+st.upcoming.length+'</div><div class="kpi-sub">paseos agendados</div></div></div>';h+='<div class="card"><h2>Paseos últimos 7 días</h2><p class="note">Cantidad de paseos completados por día.</p>'+chartHTML(st.last7)+'</div>';h+='<div class="card"><h2>Ranking de empleados</h2>';if(!st.walkersPerf.length)h+='<p class="empty">Sin empleados registrados.</p>';else{h+='<div class="admin-list" style="margin-top:10px">'+st.walkersPerf.map(it=>{const e=it.e,initial=(e.name||"?").charAt(0).toUpperCase();return '<div class="admin-item">'+(e.photo?'<div class="avatar sm"><img src="'+esc(e.photo)+'" alt=""></div>':'<div class="avatar sm">'+esc(initial)+'</div>')+'<div class="main"><strong>'+esc(e.name)+'</strong><span class="note">'+esc(e.city||"—")+' · '+e.rating.toFixed(1)+'★</span></div><div style="text-align:right"><strong style="font:800 1.3rem Bricolage Grotesque,Georgia,serif;color:var(--sea)">'+it.count+'</strong><div class="note" style="margin:0;font-size:.7rem">paseos</div></div></div>';}).join("")+'</div>';}h+='</div>';const next=S.walks.filter(w=>(w.status==="scheduled"||w.status==="active")&&w.date>=todayYMD()).sort(sortWalksAsc).slice(0,5);h+='<div class="card"><h2>Próximos paseos</h2>';if(!next.length)h+='<p class="empty">Sin paseos programados.</p>';else{h+='<div class="admin-list" style="margin-top:10px">'+next.map(w=>{const pet=getPet(w.petId),walker=getEmployee(w.walkerId),d=parseYMD(w.date);return '<div class="admin-item"><div class="datebox" aria-hidden="true"><span class="dnum">'+d.getDate()+'</span><span class="dmon">'+esc(MONTHS[d.getMonth()].slice(0,3))+'</span></div><div class="main"><strong>'+esc(pet?pet.name:"Mascota")+'</strong><span class="note">'+esc(fmtLong(w.date))+' · '+esc(slotLabel(w.slot))+'</span><div class="meta">'+(w.status==="active"?'<span class="badge live">En curso</span>':'')+'<span class="badge">'+esc(walker?walker.name:"Por asignar")+'</span></div></div></div>';}).join("")+'</div>';}h+='</div>';h+='<div class="card"><h2>Acciones rápidas</h2><div class="actions"><button class="btn primary" type="button" data-act="newemp">+ Nuevo empleado</button><button class="btn alt" type="button" data-act="newclient">+ Nuevo cliente</button><button class="btn alt" type="button" data-act="goto" data-tab="paseos">Ver paseos</button><button class="btn alt" type="button" data-act="goto" data-tab="fotos">Galería</button></div></div>';return h;}
+/* === ADMIN: CLIENTES === */
+function viewClients(){const q=viewState.clients.q.toLowerCase(),city=viewState.clients.city;const list=S.pets.filter(p=>{if(city&&p.city!==city)return false;if(q){const hay=(p.name+" "+(p.ownerName||"")+" "+(p.breed||"")+" "+(p.address||"")+" "+(p.phone||"")).toLowerCase();if(!hay.includes(q))return false;}return true;});const cities=Array.from(new Set(S.pets.map(p=>p.city).filter(Boolean)));const mk=monthKey(todayYMD());let h='<div class="banner admin"><div><strong>Clientes</strong><span class="note"> · '+S.pets.length+' cuentas · '+S.pets.filter(p=>p.plan).length+' activas</span></div><button class="btn primary" type="button" data-act="newclient">+ Nuevo cliente</button></div>';h+='<div class="filter-bar"><input class="search" type="search" id="clientSearch" placeholder="Buscar por nombre, dueño, raza, dirección..." value="'+esc(viewState.clients.q)+'"><select id="clientCity"><option value="">Todas las ciudades</option>'+cities.map(c=>'<option value="'+esc(c)+'"'+(city===c?" selected":"")+'>'+esc(c)+'</option>').join("")+'</select></div>';if(!list.length){h+='<div class="card"><p class="empty">'+(S.pets.length?"Sin resultados con ese filtro.":"Sin clientes registrados.")+'</p></div>';return h;}h+='<div class="admin-list">'+list.map(p=>{const initial=(p.name||"?").charAt(0).toUpperCase();const plan=getPlan(p.plan);const ws=walksStatus(p.id,mk);const total=plan?plan.walks:0;const left=Math.max(total-ws.total,0);const rev=planRevenueOf(p);return '<div class="admin-item">'+(p.photo?'<div class="avatar"><img src="'+esc(p.photo)+'" alt=""></div>':'<div class="avatar">'+esc(initial)+'</div>')+'<div class="main"><strong>'+esc(p.name)+' <span class="note" style="font-weight:400">· '+esc(p.ownerName)+'</span></strong><span class="note">'+esc(p.breed||"Sin raza")+' · '+esc(p.zone||"—")+'</span><div class="meta">'+(plan?'<span class="badge ok">'+esc(plan.name)+'</span>':'<span class="badge">Sin plan</span>')+(plan?'<span class="badge">'+left+'/'+total+' paseos</span>':'')+'<span class="badge">'+cop(rev)+(plan&&p.cycle===3?'/3m':'/mes')+'</span></div></div><div class="btns"><button class="btn small alt" type="button" data-act="viewclient" data-id="'+esc(p.id)+'">Ver</button><button class="btn small alt" type="button" data-act="editclient" data-id="'+esc(p.id)+'">Editar</button></div></div>';}).join("")+'</div>';return h;}
+function clientDetailModal(id){const p=getPet(id);if(!p)return;const plan=getPlan(p.plan);const walks=walksOfPet(p.id).sort(sortWalksDesc);const mk=monthKey(todayYMD());const ws=walksStatus(p.id,mk);const rev=planRevenueOf(p);const walker=getEmployee(autoAssignWalker(p));const modal=document.createElement("div");modal.className="modal";modal.id="clientModal";modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.innerHTML='<div class="modal-card" style="max-width:600px"><div class="modal-head"><div><strong>'+esc(p.name)+' · '+esc(p.ownerName)+'</strong><span class="note">'+esc(p.breed||"Sin raza")+' · '+esc(p.zone||"—")+'</span></div><button type="button" class="closebtn" data-act="closeclient" aria-label="Cerrar">✕</button></div><div class="modal-body"><div class="pethead">'+(p.photo?'<div class="avatar lg"><img src="'+esc(p.photo)+'" alt=""></div>':'<div class="avatar lg">'+esc((p.name||"?").charAt(0).toUpperCase())+'</div>')+'<div><h2 style="margin:0">'+esc(p.name)+'</h2><p class="note">'+(plan?"Plan "+esc(plan.name)+" · "+cop(planPriceFor(p.plan,p.cycle))+(p.cycle===3?"/mes (trimestral)":"/mes"):"Sin plan activo")+'</p></div></div><div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-top:16px"><div class="kpi"><div class="kpi-label">Paseos mes</div><div class="kpi-value">'+ws.total+'</div><div class="kpi-sub">'+ws.done+' hechos</div></div><div class="kpi"><div class="kpi-label">Ingresos</div><div class="kpi-value">'+cop(rev)+'</div><div class="kpi-sub">'+(p.cycle===3?'cada 3 meses':'mensual')+'</div></div><div class="kpi"><div class="kpi-label">Total paseos</div><div class="kpi-value">'+walks.filter(w=>w.status==="done").length+'</div><div class="kpi-sub">histórico</div></div></div><dl class="facts" style="margin-top:16px">'+(p.size?'<div><dt>Tamaño</dt><dd>'+esc(p.size)+'</dd></div>':'')+(p.age?'<div><dt>Edad</dt><dd>'+esc(p.age)+' años</dd></div>':'')+(p.address?'<div><dt>Dirección</dt><dd>'+esc(p.address)+'</dd></div>':'')+(p.phone?'<div><dt>Teléfono</dt><dd>'+esc(p.phone)+'</dd></div>':'')+(p.email?'<div><dt>Email</dt><dd>'+esc(p.email)+'</dd></div>':'')+(p.notes?'<div><dt>Cuidados</dt><dd>'+esc(p.notes)+'</dd></div>':'')+(walker?'<div><dt>Paseador</dt><dd>'+esc(walker.name)+'</dd></div>':'')+'</dl><h3 style="margin:18px 0 8px">Últimos paseos</h3>'+(walks.length?'<div class="admin-list">'+walks.slice(0,6).map(w=>{const wr=getEmployee(w.walkerId),d=parseYMD(w.date);return '<div class="admin-item"><div class="datebox" aria-hidden="true"><span class="dnum">'+d.getDate()+'</span><span class="dmon">'+esc(MONTHS[d.getMonth()].slice(0,3))+'</span></div><div class="main"><strong>'+esc(slotLabel(w.slot))+'</strong><span class="note">'+(wr?esc(wr.name):"Sin asignar")+' · '+esc(w.status)+(w.rating>0?' · '+'★'.repeat(w.rating):'')+'</span></div></div>';}).join("")+'</div>':'<p class="empty">Sin paseos registrados.</p>')+'<div class="actions"><button class="btn alt small" type="button" data-act="editclient" data-id="'+esc(p.id)+'">Editar cliente</button><button class="btn alt small" type="button" data-act="newpetwalk" data-id="'+esc(p.id)+'">+ Nuevo paseo</button></div></div></div>';document.body.appendChild(modal);}
+function clientFormModal(pet){editingEntity={type:"client",id:pet?pet.id:null};const m=pet||{};const zona=ALL_ZONES.includes(m.zone)?m.zone:ALL_ZONES[0];const zoneOpts=CITIES.map(g=>'<optgroup label="'+esc(g.group)+'">'+g.zones.map(z=>'<option value="'+esc(z)+'"'+(z===zona?" selected":"")+'>'+esc(z)+'</option>').join("")+'</optgroup>').join("");const sizeOpts=SIZES.map(s=>'<option'+(m.size===s?" selected":"")+'>'+esc(s)+'</option>').join("");const planOpts='<option value="">Sin plan</option>'+PLANS.map(pl=>'<option value="'+pl.id+'"'+(m.plan===pl.id?" selected":"")+'>'+esc(pl.name)+' · '+cop(pl.price)+'</option>').join("");const modal=document.createElement("div");modal.className="modal";modal.id="clientFormModal";modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.innerHTML='<div class="modal-card" style="max-width:560px"><div class="modal-head"><div><strong>'+(pet?"Editar cliente":"Nuevo cliente")+'</strong><span class="note">Datos del dueño y su mascota</span></div><button type="button" class="closebtn" data-act="closeclientform" aria-label="Cerrar">✕</button></div><form class="modal-body" data-form="client" novalidate><div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><div class="avatar lg" id="clientPhotoPreview">'+(m.photo?'<img src="'+esc(m.photo)+'" alt="">':'<span aria-hidden="true">🐕</span>')+'</div><div class="uploader"><input type="file" id="clientPhotoInput" accept="image/*" data-upload="client"><label class="btn alt small" for="clientPhotoInput">Subir foto</label><input type="hidden" id="clientPhoto" value="'+esc(m.photo||"")+'"></div></div><h3 style="margin-bottom:4px">Mascota</h3><div class="row"><div><label for="cpetname">Nombre *</label><input id="cpetname" value="'+esc(m.name||"")+'" maxlength="30" required><p class="err" id="e-cpetname" hidden></p></div><div><label for="cbreed">Raza</label><input id="cbreed" value="'+esc(m.breed||"")+'" maxlength="40" list="razas2"><datalist id="razas2">'+BREEDS.map(b=>'<option value="'+esc(b)+'">').join("")+'</datalist></div></div><div class="row"><div><label for="csize">Tamaño</label><select id="csize">'+sizeOpts+'</select></div><div><label for="cage">Edad</label><input id="cage" type="number" min="0" max="25" value="'+esc(m.age||"")+'"></div></div><h3 style="margin:16px 0 4px">Dueño</h3><label for="cowner">Nombre del dueño *</label><input id="cowner" value="'+esc(m.ownerName||"")+'" maxlength="60" required><p class="err" id="e-cowner" hidden></p><div class="row"><div><label for="cphone">Teléfono</label><input id="cphone" type="tel" value="'+esc(m.phone||"")+'" maxlength="20"></div><div><label for="cemail">Email</label><input id="cemail" type="email" value="'+esc(m.email||"")+'" maxlength="60"></div></div><h3 style="margin:16px 0 4px">Servicio</h3><label for="czone">Ciudad y zona</label><select id="czone">'+zoneOpts+'</select><label for="caddress">Dirección de recogida *</label><input id="caddress" value="'+esc(m.address||"")+'" maxlength="120" required><p class="err" id="e-caddress" hidden></p><div class="row"><div><label for="cplan">Plan</label><select id="cplan">'+planOpts+'</select></div><div><label for="ccycle">Ciclo</label><select id="ccycle"><option value="1"'+(m.cycle!==3?" selected":"")+'>Mensual</option><option value="3"'+(m.cycle===3?" selected":"")+'>Trimestral (−10%)</option></select></div></div><label for="cnotes">Cuidados especiales</label><textarea id="cnotes" rows="2" maxlength="300">'+esc(m.notes||"")+'</textarea><div class="actions" style="justify-content:flex-end"><button type="button" class="btn alt" data-act="closeclientform">Cancelar</button><button type="submit" class="btn primary">'+(pet?"Guardar cambios":"Registrar cliente")+'</button></div></form></div>';document.body.appendChild(modal);setTimeout(()=>{const f=$("cpetname");if(f)f.focus();},50);}
+function saveClient(){const get=id=>{const el=$(id);return el?el.value.trim():"";};const name=get("cpetname"),owner=get("cowner"),address=get("caddress");let bad=null;if(name.length<2){const e=$("e-cpetname");if(e){e.textContent="Escribe el nombre de la mascota";e.hidden=false;}bad=$("cpetname");}else{const e=$("e-cpetname");if(e)e.hidden=true;}if(owner.length<2&&!bad){const e=$("e-cowner");if(e){e.textContent="Escribe el nombre del dueño";e.hidden=false;}bad=$("cowner");}else{const e=$("e-cowner");if(e)e.hidden=true;}if(address.length<5&&!bad){const e=$("e-caddress");if(e){e.textContent="Escribe la dirección completa";e.hidden=false;}bad=$("caddress");}else{const e=$("e-caddress");if(e)e.hidden=true;}if(bad){bad.focus();return;}const zone=get("czone");let city="";if(zone){const i=zone.indexOf(" · ");city=i>0?zone.slice(0,i):"";}const data={name,breed:get("cbreed"),size:get("csize"),age:get("cage"),ownerName:owner,phone:get("cphone"),email:get("cemail"),zone,city,address,notes:get("cnotes"),photo:get("clientPhoto")||"",plan:get("cplan")||null,cycle:get("ccycle")==="3"?3:1};if(editingEntity&&editingEntity.id){const p=getPet(editingEntity.id);if(p){Object.assign(p,data);toast("Cliente actualizado");}}else{const p=Object.assign({id:"p_"+uid(),mine:false,createdAt:Date.now()},data);S.pets.push(p);toast("Cliente registrado");notify("Nuevo cliente: "+owner+" · "+name);}save();closeModal("clientFormModal");editingEntity=null;render();}
+function closeModal(id){const m=$(id);if(m)m.remove();}
+/* === ADMIN: EMPLEADOS === */
+function viewEmployees(){let h='<div class="banner admin"><div><strong>Empleados</strong><span class="note"> · '+S.employees.filter(e=>e.status==="active").length+' activos · '+S.employees.length+' en total</span></div><button class="btn primary" type="button" data-act="newemp">+ Nuevo empleado</button></div>';if(!S.employees.length){h+='<div class="card"><p class="empty">Sin empleados registrados.</p></div>';return h;}h+='<div class="admin-list">'+S.employees.map(e=>{const initial=(e.name||"?").charAt(0).toUpperCase();const doneWalks=S.walks.filter(w=>w.walkerId===e.id&&w.status==="done").length;return '<div class="admin-item">'+(e.photo?'<div class="avatar"><img src="'+esc(e.photo)+'" alt=""></div>':'<div class="avatar">'+esc(initial)+'</div>')+'<div class="main"><strong>'+esc(e.name)+'</strong><span class="note">'+esc(e.city||"—")+' · '+esc(e.phone||"sin teléfono")+'</span><div class="meta"><span class="badge '+(e.status==="active"?"ok":"danger")+'">'+(e.status==="active"?"Activo":"Inactivo")+'</span><span class="badge">'+e.rating.toFixed(1)+'★</span><span class="badge">'+doneWalks+' paseos</span>'+(e.zones&&e.zones.length?'<span class="badge">'+e.zones.length+' zonas</span>':'')+'</div></div><div class="btns"><button class="btn small alt" type="button" data-act="empedit" data-id="'+esc(e.id)+'">Editar</button><button class="btn small alt" type="button" data-act="emptoggle" data-id="'+esc(e.id)+'">'+(e.status==="active"?"Desactivar":"Activar")+'</button></div></div>';}).join("")+'</div>';return h;}
+function empFormModal(emp){editingEntity={type:"emp",id:emp?emp.id:null};const m=emp||{};const modal=document.createElement("div");modal.className="modal";modal.id="empFormModal";modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.innerHTML='<div class="modal-card" style="max-width:480px"><div class="modal-head"><div><strong>'+(emp?"Editar empleado":"Nuevo empleado")+'</strong><span class="note">Datos del paseador</span></div><button type="button" class="closebtn" data-act="closeempform" aria-label="Cerrar">✕</button></div><form class="modal-body" data-form="employee" novalidate><div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><div class="avatar lg" id="empPhotoPreview">'+(m.photo?'<img src="'+esc(m.photo)+'" alt="">':'<span aria-hidden="true">🧑</span>')+'</div><div class="uploader"><input type="file" id="empPhotoInput" accept="image/*" data-upload="emp"><label class="btn alt small" for="empPhotoInput">Subir foto</label><input type="hidden" id="empPhoto" value="'+esc(m.photo||"")+'"></div></div><label for="ename">Nombre completo *</label><input id="ename" value="'+esc(m.name||"")+'" maxlength="40" required><p class="err" id="e-ename" hidden></p><label for="ephone">Teléfono</label><input id="ephone" type="tel" value="'+esc(m.phone||"")+'" maxlength="20"><div class="row"><div><label for="ecity">Ciudad</label><input id="ecity" value="'+esc(m.city||"")+'" maxlength="40"></div><div><label for="erating">Calificación</label><input id="erating" type="number" min="0" max="5" step="0.1" value="'+esc(m.rating||5)+'"></div></div><label for="ezones">Zonas (separadas por coma)</label><textarea id="ezones" rows="2" maxlength="500" placeholder="Bogotá · Chapinero, Bogotá · Usaquén">'+esc((m.zones||[]).join(", "))+'</textarea><div class="actions" style="justify-content:flex-end"><button type="button" class="btn alt" data-act="closeempform">Cancelar</button><button type="submit" class="btn primary">'+(emp?"Guardar cambios":"Registrar empleado")+'</button></div></form></div>';document.body.appendChild(modal);setTimeout(()=>{const f=$("ename");if(f)f.focus();},50);}
+function saveEmployee(){const get=id=>{const el=$(id);return el?el.value.trim():"";};const name=get("ename");if(name.length<2){const e=$("e-ename");if(e){e.textContent="Escribe el nombre completo";e.hidden=false;}const f=$("ename");if(f)f.focus();return;}const e2=$("e-ename");if(e2)e2.hidden=true;const zonesRaw=get("ezones").split(",").map(s=>s.trim()).filter(Boolean);const data={name,phone:get("ephone"),photo:get("empPhoto")||"",city:get("ecity"),zones:zonesRaw.filter(z=>ALL_ZONES.includes(z)),rating:Math.max(0,Math.min(5,parseFloat(get("erating"))||5)),status:(editingEntity&&editingEntity.id?(S.employees.find(x=>x.id===editingEntity.id)||{}).status:"active")||"active"};if(editingEntity&&editingEntity.id){const emp=S.employees.find(x=>x.id===editingEntity.id);if(emp){Object.assign(emp,data);toast("Empleado actualizado");}}else{S.employees.push(Object.assign({id:"e_"+uid(),walksDone:0,notes:"",createdAt:Date.now()},data));toast("Empleado registrado");notify("Nuevo empleado: "+name);}save();closeModal("empFormModal");editingEntity=null;render();}
+/* === ADMIN: PASEOS === */
+function viewAdminWalks(){const st=viewState.walks;let list=S.walks.slice();if(st.status)list=list.filter(w=>w.status===st.status);if(st.walker)list=list.filter(w=>w.walkerId===st.walker);if(st.date)list=list.filter(w=>w.date===st.date);list.sort(sortWalksDesc);let h='<div class="banner admin"><div><strong>Paseos</strong><span class="note"> · '+S.walks.length+' total · '+S.walks.filter(w=>w.status==="active").length+' en curso</span></div></div>';h+='<div class="filter-bar"><select id="walkStatus"><option value="">Todos los estados</option><option value="scheduled"'+(st.status==="scheduled"?" selected":"")+'>Programados</option><option value="active"'+(st.status==="active"?" selected":"")+'>En curso</option><option value="done"'+(st.status==="done"?" selected":"")+'>Completados</option><option value="cancelled"'+(st.status==="cancelled"?" selected":"")+'>Cancelados</option></select><select id="walkWalker"><option value="">Todos los paseadores</option>'+S.employees.map(e=>'<option value="'+esc(e.id)+'"'+(st.walker===e.id?" selected":"")+'>'+esc(e.name)+'</option>').join("")+'</select><input type="date" id="walkDate" value="'+esc(st.date)+'"></div>';if(!list.length){h+='<div class="card"><p class="empty">Sin paseos con ese filtro.</p></div>';return h;}h+='<div class="admin-list">'+list.slice(0,100).map(w=>{const pet=getPet(w.petId),walker=getEmployee(w.walkerId),d=parseYMD(w.date);const badge=w.status==="active"?'<span class="badge live">En curso</span>':w.status==="done"?'<span class="badge ok">Completado</span>':w.status==="cancelled"?'<span class="badge danger">Cancelado</span>':'<span class="badge">Programado</span>';return '<div class="admin-item"><div class="datebox" aria-hidden="true"><span class="dnum">'+d.getDate()+'</span><span class="dmon">'+esc(MONTHS[d.getMonth()].slice(0,3))+'</span></div><div class="main"><strong>'+esc(pet?pet.name:"Mascota")+'</strong><span class="note">'+esc(walker?walker.name:"Sin asignar")+' · '+esc(slotLabel(w.slot))+'</span><div class="meta">'+badge+(w.rating>0?'<span class="badge">'+'★'.repeat(w.rating)+'</span>':'')+'</div></div><div class="btns">'+(w.status==="scheduled"?'<button class="btn small primary" type="button" data-act="startwalk" data-id="'+esc(w.id)+'">Iniciar</button>':'')+(w.status==="active"?'<button class="btn small sun" type="button" data-act="finishwalk" data-id="'+esc(w.id)+'">Finalizar</button>':'')+'</div></div>';}).join("")+'</div>';return h;}
+/* === ADMIN: FOTOS === */
+function viewPhotos(){const st=viewState.photos;let items=[];S.walks.forEach(w=>{if(st.walker&&w.walkerId!==st.walker)return;if(st.date&&w.date!==st.date)return;(w.photos||[]).forEach(p=>{items.push({src:p.src,date:w.date,walkId:w.id,petId:w.petId,walkerId:w.walkerId,rating:w.rating});});});items.sort((a,b)=>b.date<a.date?-1:1);let h='<div class="banner admin"><div><strong>Galería de fotos</strong><span class="note"> · '+items.length+' fotos</span></div></div>';h+='<div class="filter-bar"><select id="photoWalker"><option value="">Todos los paseadores</option>'+S.employees.map(e=>'<option value="'+esc(e.id)+'"'+(st.walker===e.id?" selected":"")+'>'+esc(e.name)+'</option>').join("")+'</select><input type="date" id="photoDate" value="'+esc(st.date)+'"></div>';if(!items.length){h+='<div class="card"><p class="empty">Sin fotos con ese filtro.</p></div>';return h;}h+='<div class="photo-grid">'+items.map(it=>{const pet=getPet(it.petId);return '<div class="p" data-act="openphoto" data-src="'+esc(it.src)+'"><img src="'+esc(it.src)+'" alt="Foto de paseo de '+esc(pet?pet.name:"mascota")+'" loading="lazy"><div class="p-meta">'+esc(pet?pet.name:"Mascota")+' · '+esc(it.date.slice(5))+'</div></div>';}).join("")+'</div>';return h;}
+/* === ADMIN: STATS === */
+function viewStats(){const st=computeStats();const byPlan={};PLANS.forEach(p=>{byPlan[p.id]=S.pets.filter(x=>x.plan===p.id).length;});let h='<div class="banner admin"><div><strong>Estadísticas</strong><span class="note"> · Resumen general del negocio</span></div></div>';h+='<div class="kpi-grid"><div class="kpi accent-sea"><div class="kpi-label">Ingresos mensuales</div><div class="kpi-value" data-count="'+st.revenue+'" data-money="1">'+cop(st.revenue)+'</div><div class="kpi-sub">suma de planes activos</div></div><div class="kpi accent-sun"><div class="kpi-label">Paseos completados</div><div class="kpi-value" data-count="'+S.walks.filter(w=>w.status==="done").length+'">'+S.walks.filter(w=>w.status==="done").length+'</div><div class="kpi-sub">histórico</div></div><div class="kpi accent-ok"><div class="kpi-label">Calificación promedio</div><div class="kpi-value">'+st.avgRating+(st.avgRating!=="—"?"★":"")+'</div><div class="kpi-sub">'+ratedCount()+' calificaciones</div></div><div class="kpi"><div class="kpi-label">Clientes activos</div><div class="kpi-value" data-count="'+st.activeClients+'">'+st.activeClients+'</div><div class="kpi-sub">de '+st.totalClients+'</div></div></div>';h+='<div class="card"><h2>Clientes por plan</h2><div class="admin-list" style="margin-top:10px">'+PLANS.map(p=>{const n=byPlan[p.id]||0;const pct=st.totalClients?Math.round(n/st.totalClients*100):0;return '<div class="admin-item"><div class="main"><strong>'+esc(p.name)+'</strong><div class="bar" style="margin:6px 0 0"><i style="width:'+pct+'%"></i></div></div><strong style="font:800 1.3rem Bricolage Grotesque,Georgia,serif;color:var(--sea)">'+n+'</strong></div>';}).join("")+'</div></div>';h+='<div class="card"><h2>Paseos últimos 7 días</h2>'+chartHTML(st.last7)+'</div>';return h;}
+/* === ADMIN: AVISOS === */
+function viewNotifs(){let h='<div class="banner admin"><div><strong>Avisos</strong><span class="note"> · '+S.notifs.filter(n=>!n.read).length+' sin leer</span></div>'+(S.notifs.length?'<button class="btn small alt" type="button" data-act="readnotifs">Marcar todas leídas</button>':'')+'</div>';if(!S.notifs.length){h+='<div class="card"><p class="empty">Sin notificaciones.</p></div>';return h;}h+='<div class="card"><div class="admin-list">'+S.notifs.map(n=>'<div class="admin-item">'+(n.read?'':'<span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--sun);flex:none;box-shadow:0 0 0 3px rgba(245,166,35,.25)"></span>')+'<div class="main"><strong style="font-weight:'+(n.read?"400":"600")+'">'+esc(n.text)+'</strong><span class="note">'+esc(timeAgo(n.at))+'</span></div></div>').join("")+'</div></div>';return h;}
+/* === ADMIN: CONFIG === */
+function viewConfig(){return '<div class="banner admin"><div><strong>Configuración</strong><span class="note"> · Personaliza tu negocio</span></div></div>'+
+  '<form class="card" data-form="config" novalidate><h2>Datos del negocio</h2>'+
+  '<label for="cfgBrand">Nombre de la marca</label><input id="cfgBrand" value="'+esc(S.config.brandName)+'" maxlength="40">'+
+  '<label for="cfgWa">WhatsApp (con código de país, sin +)</label><input id="cfgWa" value="'+esc(S.config.whatsapp)+'" maxlength="20" inputmode="tel">'+
+  '<label for="cfgPass">Contraseña del panel</label><input id="cfgPass" type="text" value="'+esc(S.config.password)+'" maxlength="6" inputmode="numeric">'+
+  '<p class="note">Mínimo 4 dígitos. Solo se muestra aquí.</p>'+
+  '<div class="actions"><button class="btn primary" type="submit">Guardar configuración</button></div></form>'+
+  '<div class="card"><h2>Datos de la aplicación</h2><p class="note">Todo se guarda en este dispositivo. Puedes exportar o reiniciar.</p>'+
+  '<div class="actions"><button class="btn alt" type="button" data-act="exportdata">Exportar datos</button><button class="btn alt danger" type="button" data-act="resetall">Borrar todos los datos</button></div></div>';}
+/* === INIT === */
+function init(){
+  load();ensureSeed();applyTheme();applyRole();buildTabs();
+  let hash=null;try{hash=location.hash.replace("#","");}catch(e){}
+  if(hash&&currentTabIds().includes(hash))setCurrentTab(hash);
+  render();
+  const active=S.walks.find(w=>w.status==="active");
+  if(active){startTrackTimer(active.id);}
+  setTimeout(animateCounters,100);
+}
+/* === EVENTOS === */
+document.addEventListener("click",function(e){
+  const btn=e.target.closest("[data-act]");
+  if(!btn)return;
+  if(btn.classList.contains("btn"))attachRipple(btn,e);
+  const act=btn.dataset.act;
+  if(act==="goto"){e.preventDefault();go(btn.dataset.tab);return;}
+  if(act==="cycle"){S.cycle=btn.dataset.cycle==="3"?3:1;save();render();return;}
+  if(act==="pick"){const id=btn.dataset.id;S.plan=id;if(!S.startedAt)S.startedAt=todayYMD();save();toast("Plan "+getPlan(id).name+" activado");notify("Plan "+getPlan(id).name+" activado");render();return;}
+  if(act==="editpet"){S.editing=true;render();return;}
+  if(act==="cancelpet"){S.editing=false;render();return;}
+  if(act==="openchat"){openChat();return;}
+  if(act==="closechat"){closeChat();return;}
+  if(act==="rate"){const w=S.walks.find(x=>x.id===btn.dataset.id);if(w){w.rating=parseInt(btn.dataset.stars,10)||0;save();render();toast("Calificación guardada");}return;}
+  if(act==="delwalk"){const w=S.walks.find(x=>x.id===btn.dataset.id);if(w){w.status="cancelled";save();render();toast("Paseo cancelado");}return;}
+  if(act==="openphoto"){const src=btn.dataset.src||(btn.querySelector("img")&&btn.querySelector("img").src);if(src){$("bigPhotoImg").src=src;$("bigPhoto").hidden=false;}return;}
+  if(act==="closebigphoto"){$("bigPhoto").hidden=true;return;}
+  if(act==="closepin"){closePinModal();return;}
+  if(act==="closeclient"){const m=$("clientModal");if(m)m.remove();return;}
+  if(act==="closeclientform"){closeModal("clientFormModal");editingEntity=null;return;}
+  if(act==="closeempform"){closeModal("empFormModal");editingEntity=null;return;}
+  if(act==="readnotifs"){markAllRead();return;}
+  if(act==="newemp"){empFormModal(null);return;}
+  if(act==="newclient"){clientFormModal(null);return;}
+  if(act==="viewclient"){clientDetailModal(btn.dataset.id);return;}
+  if(act==="editclient"){const m=$("clientModal");if(m)m.remove();clientFormModal(getPet(btn.dataset.id));return;}
+  if(act==="newpetwalk"){const m=$("clientModal");if(m)m.remove();const p=getPet(btn.dataset.id);if(p){openChat();}return;}
+  if(act==="empedit"){empFormModal(getEmployee(btn.dataset.id));return;}
+  if(act==="emptoggle"){const emp=getEmployee(btn.dataset.id);if(emp){emp.status=emp.status==="active"?"inactive":"active";save();render();toast(emp.status==="active"?"Empleado activado":"Empleado desactivado");}return;}
+  if(act==="petcam"){const inp=$("petPhotoCam");if(inp)inp.click();return;}
+  if(act==="petupload"){const inp=$("petPhotoFile");if(inp)inp.click();return;}
+  if(act==="petclearphoto"){const hd=$("petPhoto"),prev=$("petPhotoPreview");if(hd)hd.value="";if(prev)prev.innerHTML='<span aria-hidden="true" style="font-size:1.5rem">🐕</span>';return;}
+  if(act==="startwalk"){const w=S.walks.find(x=>x.id===btn.dataset.id);if(w)startTracking(w);return;}
+  if(act==="finishwalk"){const w=S.walks.find(x=>x.id===btn.dataset.id);if(w)finishTracking(w.id);return;}
+  if(act==="exportdata"){try{const data=JSON.stringify(serialize(),null,2);const blob=new Blob([data],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="paseacosta-backup.json";a.click();URL.revokeObjectURL(url);toast("Datos exportados");}catch(err){toast("No se pudo exportar");}return;}
+  if(act==="resetall"){if(confirm("¿Borrar todos los datos? Esta acción no se puede deshacer.")){try{localStorage.removeItem(STORE_KEY);LEGACY_KEYS.forEach(k=>localStorage.removeItem(k));}catch(err){}location.reload();}return;}
+});
+document.addEventListener("submit",function(e){
+  const form=e.target.closest("[data-form]");
+  if(!form)return;
+  e.preventDefault();
+  const submitBtn=form.querySelector('button[type="submit"]');
+  if(submitBtn&&submitBtn.classList.contains("btn"))attachRipple(submitBtn,e);
+  const kind=form.dataset.form;
+  if(kind==="pin"){tryEnterAdmin($("pinInput").value);return;}
+  if(kind==="chat"){sendChat($("chatInput").value);$("chatInput").value="";return;}
+  if(kind==="pet"){
+    const get=id=>{const el=$(id);return el?el.value.trim():"";};
+    const name=get("n"),address=get("dr");
+    let bad=null;
+    if(name.length<2){const er=$("e-n");if(er){er.textContent="Escribe el nombre de tu mascota";er.hidden=false;}bad=$("n");}else{const er=$("e-n");if(er)er.hidden=true;}
+    if(address.length<5&&!bad){const er=$("e-dr");if(er){er.textContent="Escribe la dirección de recogida";er.hidden=false;}bad=$("dr");}else{const er=$("e-dr");if(er)er.hidden=true;}
+    if(bad){bad.focus();return;}
+    const zone=get("zn");let city="";if(zone){const i=zone.indexOf(" · ");city=i>0?zone.slice(0,i):"";}
+    const photo=$("petPhoto")?$("petPhoto").value:"";
+    const data={name,breed:get("ra"),size:get("tm"),age:get("ed"),phone:get("tl"),zone,city,address,notes:get("nt"),photo,ownerName:"Cliente"};
+    const existing=myPet();
+    if(existing){Object.assign(existing,data);toast("Mascota actualizada");}
+    else{S.pets.push(Object.assign({id:"p_"+uid(),mine:true,plan:S.plan||null,cycle:S.cycle,createdAt:Date.now()},data));toast("Mascota registrada");notify("Mascota registrada: "+name);}
+    S.editing=false;save();render();return;
+  }
+  if(kind==="walk"){
+    const pet=myPet(),plan=getPlan(S.plan);if(!pet||!plan){toast("Completa los pasos previos");return;}
+    const fd=$("fd"),fh=$("fh"),fr=$("fr");
+    const d=fd?fd.value:"";const slot=fh?fh.value:SLOTS[0].id;const rep=fr&&fr.checked;
+    if(!d){toast("Elige una fecha");return;}
+    const today=todayYMD();if(d<today){toast("La fecha no puede ser pasada");return;}
+    const walkerId=autoAssignWalker(pet);
+    const count=rep?4:1;
+    const mk=monthKey(d);const usedInMonth=usedInFor(pet.id,mk);
+    if(usedInMonth+count>plan.walks){toast("No tienes paseos suficientes este mes");return;}
+    let added=0;
+    for(let i=0;i<count;i++){
+      const dd=rep?addDays(d,i*7):d;
+      const mk2=monthKey(dd);
+      if(usedInFor(pet.id,mk2)>=plan.walks)break;
+      const exists=S.walks.some(w=>w.petId===pet.id&&w.date===dd&&w.slot===slot&&w.status!=="cancelled");
+      if(exists)continue;
+      S.walks.push({id:"w_"+uid(),petId:pet.id,date:dd,slot,walkerId,status:"scheduled",photos:[],notes:"",rating:0,trackIdx:0,distance:0,createdAt:Date.now()});
+      added++;
+    }
+    save();toast(added>1?"Se agendaron "+added+" paseos":"Paseo agendado");render();return;
+  }
+  if(kind==="client"){saveClient();return;}
+  if(kind==="employee"){saveEmployee();return;}
+  if(kind==="config"){
+    const brand=$("cfgBrand")?$("cfgBrand").value.trim():"";
+    const wa=$("cfgWa")?$("cfgWa").value.trim():"";
+    const pass=$("cfgPass")?$("cfgPass").value.trim():"";
+    if(pass&&pass.length<4){toast("La contraseña debe tener al menos 4 dígitos");return;}
+    S.config.brandName=brand||"PaseaCosta";
+    S.config.whatsapp=wa||"573000000000";
+    if(pass)S.config.password=pass;
+    save();applyRole();toast("Configuración guardada");render();return;
+  }
+});
+document.addEventListener("change",async function(e){
+  const input=e.target;
+  if(!input.matches||!input.matches('input[type="file"][data-upload]'))return;
+  const file=input.files&&input.files[0];
+  if(!file)return;
+  if(!file.type.startsWith("image/")){toast("Selecciona una imagen");return;}
+  if(file.size>15*1024*1024){toast("Imagen muy grande (máx. 15 MB)");return;}
+  try{
+    const dataUrl=await compressImage(file,600,0.82);
+    const kind=input.dataset.upload;
+    if(kind==="pet"){const hd=$("petPhoto"),prev=$("petPhotoPreview");if(hd)hd.value=dataUrl;if(prev)prev.innerHTML='<img src="'+dataUrl+'" alt="">';}
+    else if(kind==="client"){const hd=$("clientPhoto"),prev=$("clientPhotoPreview");if(hd)hd.value=dataUrl;if(prev)prev.innerHTML='<img src="'+dataUrl+'" alt="">';}
+    else if(kind==="emp"){const hd=$("empPhoto"),prev=$("empPhotoPreview");if(hd)hd.value=dataUrl;if(prev)prev.innerHTML='<img src="'+dataUrl+'" alt="">';}
+    toast("Foto lista");
+  }catch(err){toast("No se pudo procesar la imagen");}
+  input.value="";
+});
+document.addEventListener("input",function(e){
+  if(e.target.id==="clientSearch"){viewState.clients.q=e.target.value;render();const el=$("clientSearch");if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}}
+});
+document.addEventListener("change",function(e){
+  if(e.target.id==="clientCity"){viewState.clients.city=e.target.value;render();}
+  if(e.target.id==="walkStatus"){viewState.walks.status=e.target.value;render();}
+  if(e.target.id==="walkWalker"){viewState.walks.walker=e.target.value;render();}
+  if(e.target.id==="walkDate"){viewState.walks.date=e.target.value;render();}
+  if(e.target.id==="photoWalker"){viewState.photos.walker=e.target.value;render();}
+  if(e.target.id==="photoDate"){viewState.photos.date=e.target.value;render();}
+  if(e.target.id==="fd"||e.target.id==="fr"){updateWalkHint();}
+});
+$("bellBtn").addEventListener("click",()=>toggleNotifs());
+$("lockBtn").addEventListener("click",()=>{if(S.role==="admin"){S.role="client";save();applyRole();buildTabs();render();toast("Modo cliente");}else{openPinModal();}});
+$("themeBtn").addEventListener("click",()=>{const i=THEME_ORDER.indexOf(S.theme);S.theme=THEME_ORDER[(i+1)%THEME_ORDER.length];save();applyTheme();toast("Tema: "+THEME_LABEL[S.theme]);});
+$("resetBtn").addEventListener("click",()=>{if(confirm("¿Borrar tus datos guardados en este dispositivo?")){try{localStorage.removeItem(STORE_KEY);LEGACY_KEYS.forEach(k=>localStorage.removeItem(k));}catch(e){}location.reload();}});
+init();
+})();
+</script>
+</body>
+</html>

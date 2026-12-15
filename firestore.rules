@@ -1,0 +1,221 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Deny all access by default unless explicitly permitted below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && !id.matches('.*(/|\\.\\.).*');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidWorkspace(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'theme', 'cycle', 'brandName', 'whatsapp', 'adminPin', 'seeded', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'theme', 'plan', 'cycle', 'startedAt', 'brandName', 'whatsapp', 'adminPin', 'seeded', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == userId
+        && data.theme in ['auto', 'light', 'dark']
+        && (!('plan' in data) || data.plan == null || data.plan in ['basico', 'estandar', 'premium'])
+        && data.cycle in [1, 3]
+        && (!('startedAt' in data) || data.startedAt == null || (data.startedAt is string && data.startedAt.size() == 10))
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 40
+        && data.whatsapp is string && data.whatsapp.size() >= 1 && data.whatsapp.size() <= 20
+        && data.adminPin is string && data.adminPin.size() >= 4 && data.adminPin.size() <= 6
+        && data.seeded is bool
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPet(data, userId) {
+      return data.keys().hasAll(['userId', 'mine', 'name', 'ownerName', 'address', 'cycle', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'mine', 'name', 'breed', 'size', 'age', 'ownerName', 'phone', 'email',
+          'city', 'zone', 'address', 'notes', 'photo', 'plan', 'cycle', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == userId
+        && data.mine is bool
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 30
+        && (!('breed' in data) || (data.breed is string && data.breed.size() <= 40))
+        && (!('size' in data) || (data.size is string && data.size.size() <= 40))
+        && (!('age' in data) || (data.age is string && data.age.size() <= 5))
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 60
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 20))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 60))
+        && (!('city' in data) || (data.city is string && data.city.size() <= 40))
+        && (!('zone' in data) || (data.zone is string && data.zone.size() <= 80))
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 120
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && (!('photo' in data) || (data.photo is string && data.photo.size() <= 150000))
+        && (!('plan' in data) || data.plan == null || data.plan in ['basico', 'estandar', 'premium'])
+        && data.cycle in [1, 3]
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidEmployee(data, userId) {
+      return data.keys().hasAll(['userId', 'name', 'zones', 'status', 'rating', 'walksDone', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'name', 'phone', 'photo', 'city', 'zones', 'status', 'rating', 'walksDone', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 40
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 20))
+        && (!('photo' in data) || (data.photo is string && data.photo.size() <= 150000))
+        && (!('city' in data) || (data.city is string && data.city.size() <= 40))
+        && data.zones is list && data.zones.size() <= 40
+        && data.status in ['active', 'inactive']
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.walksDone is int && data.walksDone >= 0
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 200))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWalk(data, userId) {
+      return data.keys().hasAll(['userId', 'petId', 'date', 'slot', 'status', 'photos', 'rating', 'trackIdx', 'distance', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'petId', 'date', 'slot', 'walkerId', 'status', 'photos', 'notes',
+          'rating', 'trackIdx', 'distance', 'startedAtMs', 'finishedAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == userId
+        && data.petId is string && data.petId.size() >= 1 && data.petId.size() <= 60
+        && data.date is string && data.date.size() == 10
+        && data.slot in ['m1', 'm2', 'm3', 't1', 't2', 't3']
+        && (!('walkerId' in data) || data.walkerId == null || (data.walkerId is string && data.walkerId.size() <= 60))
+        && data.status in ['scheduled', 'active', 'done', 'cancelled']
+        && data.photos is list && data.photos.size() <= 10
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && data.rating is int && data.rating >= 0 && data.rating <= 5
+        && data.trackIdx is int && data.trackIdx >= 0 && data.trackIdx <= 200
+        && data.distance is number && data.distance >= 0 && data.distance <= 100
+        && (!('startedAtMs' in data) || data.startedAtMs == null || data.startedAtMs is int)
+        && (!('finishedAtMs' in data) || data.finishedAtMs == null || data.finishedAtMs is int)
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotification(data, userId) {
+      return data.keys().hasAll(['userId', 'text', 'atMs', 'read', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'text', 'atMs', 'read', 'createdAt'])
+        && data.userId == userId
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 240
+        && data.atMs is int && data.atMs >= 0
+        && data.read is bool
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.keys().hasAll(['userId', 'sender', 'text', 'atMs', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'sender', 'text', 'atMs', 'createdAt'])
+        && data.userId == userId
+        && data.sender in ['me', 'walker']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 200
+        && data.atMs is int && data.atMs >= 0
+        && isValidTimestamp(data.createdAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) && isValidWorkspace(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId)
+        && isValidWorkspace(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'theme', 'plan', 'cycle', 'startedAt', 'brandName', 'whatsapp', 'adminPin', 'seeded', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /pets/{petId} {
+        allow get: if isOwner(userId) && isValidId(petId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(petId) && isValidPet(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(petId)
+          && isValidPet(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'mine', 'name', 'breed', 'size', 'age', 'ownerName', 'phone', 'email',
+            'city', 'zone', 'address', 'notes', 'photo', 'plan', 'cycle', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(petId);
+      }
+
+      match /employees/{employeeId} {
+        allow get: if isOwner(userId) && isValidId(employeeId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(employeeId) && isValidEmployee(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(employeeId)
+          && isValidEmployee(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'phone', 'photo', 'city', 'zones', 'status', 'rating', 'walksDone', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(employeeId);
+      }
+
+      match /walks/{walkId} {
+        allow get: if isOwner(userId) && isValidId(walkId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(walkId) && isValidWalk(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(walkId)
+          && isValidWalk(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'petId', 'date', 'slot', 'walkerId', 'status', 'photos', 'notes',
+            'rating', 'trackIdx', 'distance', 'startedAtMs', 'finishedAtMs', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(walkId);
+      }
+
+      match /notifications/{notifId} {
+        allow get: if isOwner(userId) && isValidId(notifId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(notifId) && isValidNotification(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(notifId)
+          && isValidNotification(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isOwner(userId) && isValidId(notifId);
+      }
+
+      match /chatMessages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(messageId) && isValidChatMessage(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+    }
+  }
+}

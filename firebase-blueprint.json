@@ -1,0 +1,144 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "User workspace preferences, active walking plan, and admin/brand configuration",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "theme": { "type": "string", "enum": ["auto", "light", "dark"] },
+        "plan": { "type": ["string", "null"] },
+        "cycle": { "type": "integer", "enum": [1, 3] },
+        "startedAt": { "type": ["string", "null"] },
+        "brandName": { "type": "string" },
+        "whatsapp": { "type": "string" },
+        "adminPin": { "type": "string" },
+        "seeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "theme", "cycle", "brandName", "whatsapp", "adminPin", "seeded", "createdAt", "updatedAt"]
+    },
+    "Pet": {
+      "title": "Pet",
+      "description": "Registered pet and client profile",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "mine": { "type": "boolean" },
+        "name": { "type": "string" },
+        "breed": { "type": "string" },
+        "size": { "type": "string" },
+        "age": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "city": { "type": "string" },
+        "zone": { "type": "string" },
+        "address": { "type": "string" },
+        "notes": { "type": "string" },
+        "photo": { "type": "string" },
+        "plan": { "type": ["string", "null"] },
+        "cycle": { "type": "integer", "enum": [1, 3] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "mine", "name", "ownerName", "address", "cycle", "createdAt", "updatedAt"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Verified dog walker profile",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "photo": { "type": "string" },
+        "city": { "type": "string" },
+        "zones": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "rating": { "type": "number" },
+        "walksDone": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "zones", "status", "rating", "walksDone", "createdAt", "updatedAt"]
+    },
+    "Walk": {
+      "title": "Walk",
+      "description": "Scheduled, active, completed, or cancelled dog walk",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "petId": { "type": "string" },
+        "date": { "type": "string" },
+        "slot": { "type": "string", "enum": ["m1", "m2", "m3", "t1", "t2", "t3"] },
+        "walkerId": { "type": ["string", "null"] },
+        "status": { "type": "string", "enum": ["scheduled", "active", "done", "cancelled"] },
+        "photos": { "type": "array" },
+        "notes": { "type": "string" },
+        "rating": { "type": "integer" },
+        "trackIdx": { "type": "integer" },
+        "distance": { "type": "number" },
+        "startedAtMs": { "type": ["integer", "null"] },
+        "finishedAtMs": { "type": ["integer", "null"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "petId", "date", "slot", "status", "photos", "rating", "trackIdx", "distance", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "In-app alert notification",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "text": { "type": "string" },
+        "atMs": { "type": "integer" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "text", "atMs", "read", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Chat message between pet owner and assigned walker",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sender": { "type": "string", "enum": ["me", "walker"] },
+        "text": { "type": "string" },
+        "atMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "sender", "text", "atMs", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Per-user workspace settings, subscription plan, and brand config"
+    },
+    "/users/{userId}/pets/{petId}": {
+      "schema": { "$ref": "#/entities/Pet" },
+      "description": "Pets and client accounts owned by the user workspace"
+    },
+    "/users/{userId}/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Dog walkers managed in the user workspace"
+    },
+    "/users/{userId}/walks/{walkId}": {
+      "schema": { "$ref": "#/entities/Walk" },
+      "description": "Walk appointments, live tracking state, photos, and ratings"
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Activity notifications"
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages with the assigned walker"
+    }
+  }
+}

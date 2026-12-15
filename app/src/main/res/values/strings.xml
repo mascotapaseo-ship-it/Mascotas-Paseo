@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">PaseaCosta</string>
+    <string name="app_tagline">Paseos diarios para tu perro en toda Colombia</string>
+    <string name="sign_in_title">Bienvenido a PaseaCosta</string>
+    <string name="sign_in_subtitle">Inicia sesión con Google para sincronizar tu mascota, planes, paseos en vivo y panel de control.</string>
+    <string name="sign_in_google">Continuar con Google</string>
+    <string name="sign_out">Cerrar sesión</string>
+    <string name="nav_plans">Planes</string>
+    <string name="nav_pet">Mi mascota</string>
+    <string name="nav_walks">Mis paseos</string>
+    <string name="nav_tracking">Rastreo</string>
+    <string name="admin_panel">Panel</string>
+    <string name="admin_clients">Clientes</string>
+    <string name="admin_employees">Empleados</string>
+    <string name="admin_walks">Paseos</string>
+    <string name="admin_photos">Fotos</string>
+    <string name="admin_stats">Estadísticas</string>
+    <string name="admin_notices">Avisos</string>
+    <string name="admin_config">Configuración</string>
+    <string name="notifications">Notificaciones</string>
+    <string name="change_theme">Cambiar tema</string>
+    <string name="admin_lock">Panel de administración</string>
+    <string name="whatsapp_support">Escríbenos por WhatsApp</string>
+</resources>

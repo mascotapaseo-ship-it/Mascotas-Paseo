@@ -1,7 +1,9 @@
 package com.example.ui.theme
 
+import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -9,9 +11,12 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 
 @Immutable
 data class PaseaSemanticColors(
@@ -86,6 +91,11 @@ private val LightColorScheme = lightColorScheme(
     onSurface = InkLight,
     surfaceVariant = Surface2Light,
     onSurfaceVariant = Ink2Light,
+    surfaceContainerLowest = SurfaceContainerLowestLight,
+    surfaceContainerLow = SurfaceContainerLowLight,
+    surfaceContainer = SurfaceContainerLight,
+    surfaceContainerHigh = SurfaceContainerHighLight,
+    surfaceContainerHighest = SurfaceContainerHighestLight,
     outline = Line2Light,
     outlineVariant = LineLight,
     error = DangerRed,
@@ -113,6 +123,11 @@ private val DarkColorScheme = darkColorScheme(
     onSurface = InkDark,
     surfaceVariant = Surface2Dark,
     onSurfaceVariant = Ink2Dark,
+    surfaceContainerLowest = SurfaceContainerLowestDark,
+    surfaceContainerLow = SurfaceContainerLowDark,
+    surfaceContainer = SurfaceContainerDark,
+    surfaceContainerHigh = SurfaceContainerHighDark,
+    surfaceContainerHighest = SurfaceContainerHighestDark,
     outline = Line2Dark,
     outlineVariant = LineDark,
     error = DangerRedDark,
@@ -122,15 +137,15 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 val PaseaShapes = Shapes(
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(22.dp)
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(18.dp),
+    extraLarge = RoundedCornerShape(24.dp)
 )
 
 @Composable
 fun PaseaCostaTheme(
-    themeMode: String = "auto",
+    themeMode: String = "light",
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (themeMode) {
@@ -141,11 +156,26 @@ fun PaseaCostaTheme(
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val semanticColors = if (darkTheme) DarkSemanticColors else LightSemanticColors
 
-    CompositionLocalProvider(LocalPaseaColors provides semanticColors) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = Typography,
-            shapes = PaseaShapes,
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window
+            if (window != null) {
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !darkTheme
+                controller.isAppearanceLightNavigationBars = !darkTheme
+            }
+        }
+    }
+
+    MaterialTheme(
+        colorScheme = colorScheme,
+        typography = Typography,
+        shapes = PaseaShapes
+    ) {
+        CompositionLocalProvider(
+            LocalPaseaColors provides semanticColors,
+            LocalContentColor provides colorScheme.onBackground,
             content = content
         )
     }

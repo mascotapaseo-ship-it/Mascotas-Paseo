@@ -25,12 +25,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.VerifiedUser
@@ -40,12 +40,14 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.ClientTab
+import com.example.data.CloudSyncStatus
 import com.example.data.Employee
 import com.example.data.PaseaCatalog
 import com.example.data.PaseaFormat
@@ -79,6 +82,7 @@ import com.example.ui.components.PhotoPickerRow
 import com.example.ui.components.SimpleDropdownField
 import com.example.ui.components.SmartAvatar
 import com.example.ui.components.StatusBadge
+import com.example.ui.components.WalkerProfileCard
 import com.example.ui.components.ZoneSelectorField
 import com.example.ui.theme.LocalPaseaColors
 
@@ -91,6 +95,12 @@ fun PlansScreen(
     onNavigateTab: (ClientTab) -> Unit,
     onOpenWhatsApp: () -> Unit,
     onResetData: () -> Unit,
+    isGuestMode: Boolean = false,
+    userEmail: String? = null,
+    userDisplayName: String? = null,
+    userPhotoUrl: String? = null,
+    onHeroPrimaryAction: (() -> Unit)? = null,
+    onSignOut: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val sem = LocalPaseaColors.current
@@ -105,15 +115,15 @@ fun PlansScreen(
     ) {
         // Hero Showcase Card
         PaseaCard(contentPadding = PaddingValues(18.dp)) {
-            StatusBadge(text = "Disponible en toda Colombia", tone = BadgeTone.LIVE)
+            StatusBadge(text = "Protocolo de seguridad certificado", tone = BadgeTone.LIVE)
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "Paseos diarios para tu perro, con paseadores verificados.",
+                text = "Tu perro seguro y acompañado en cada paseo.",
                 style = MaterialTheme.typography.displaySmall
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Elige un plan mensual, registra a tu mascota y agenda paseos. Chat directo con tu paseador, foto en cada salida y calificación del servicio.",
+                text = "Paseadores con antecedentes verificados y carné visible, arnés de doble sujeción, seguimiento GPS en vivo y reporte fotográfico en cada salida.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -121,30 +131,63 @@ fun PlansScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(195.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .height(216.dp)
+                    .clip(RoundedCornerShape(18.dp))
             ) {
                 Image(
                     painter = painterResource(R.drawable.img_hero_paseacosta),
-                    contentDescription = "Paseador sonriente paseando tres perros en un parque soleado",
+                    contentDescription = "Paseador profesional identificado con carné paseando dos perros con arnés seguro y GPS",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
-                HeroOverlayPill(
-                    icon = { Icon(Icons.Rounded.VerifiedUser, null, tint = sem.ok, modifier = Modifier.size(14.dp)) },
-                    label = "Paseador verificado",
-                    modifier = Modifier.align(Alignment.TopStart).padding(10.dp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    Color.Transparent,
+                                    Color.Black.copy(alpha = 0.72f)
+                                )
+                            )
+                        )
                 )
-                HeroOverlayPill(
-                    icon = { Icon(Icons.Rounded.LocationOn, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp)) },
-                    label = "GPS en vivo",
-                    modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
-                )
-                HeroOverlayPill(
-                    icon = { Icon(Icons.Rounded.CameraAlt, null, tint = sem.sun, modifier = Modifier.size(14.dp)) },
-                    label = "Foto en cada paseo",
-                    modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(sem.ok.copy(alpha = 0.92f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.VerifiedUser,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Equipo verificado con carné y GPS",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White
+                        )
+                        Text(
+                            text = "Control de ruta en vivo · Foto al instante",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.86f)
+                        )
+                    }
+                }
             }
 
             Spacer(Modifier.height(14.dp))
@@ -152,28 +195,68 @@ fun PlansScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                HeroStatBox("🏙️", "+8", "ciudades", Modifier.weight(1f))
-                HeroStatBox("🦮", "+200", "paseadores", Modifier.weight(1f))
-                HeroStatBox("⭐", "4.9★", "calificación", Modifier.weight(1f))
-                HeroStatBox("🐾", "+5.000", "paseos", Modifier.weight(1f))
+                HeroStatBox(
+                    icon = Icons.Rounded.VerifiedUser,
+                    iconTint = sem.ok,
+                    value = "100%",
+                    label = "verificados",
+                    modifier = Modifier.weight(1f)
+                )
+                HeroStatBox(
+                    icon = Icons.Rounded.LocationOn,
+                    iconTint = MaterialTheme.colorScheme.primary,
+                    value = "GPS",
+                    label = "en vivo",
+                    modifier = Modifier.weight(1f)
+                )
+                HeroStatBox(
+                    icon = Icons.Rounded.Star,
+                    iconTint = sem.sun,
+                    value = "4.9★",
+                    label = "confianza",
+                    modifier = Modifier.weight(1f)
+                )
+                HeroStatBox(
+                    icon = Icons.Rounded.Pets,
+                    iconTint = MaterialTheme.colorScheme.primary,
+                    value = "+5.000",
+                    label = "paseos",
+                    modifier = Modifier.weight(1f)
+                )
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(
                     onClick = {
-                        if (data.myPet == null) onNavigateTab(ClientTab.MASCOTA)
-                        else onNavigateTab(ClientTab.PASEOS)
+                        if (onHeroPrimaryAction != null) {
+                            onHeroPrimaryAction()
+                        } else if (data.myPet == null) {
+                            onNavigateTab(ClientTab.MASCOTA)
+                        } else {
+                            onNavigateTab(ClientTab.PASEOS)
+                        }
                     },
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(vertical = 14.dp, horizontal = 16.dp),
                     modifier = Modifier.weight(1f).testTag("hero_primary_cta")
                 ) {
-                    Text(if (data.myPet == null) "Registrar mascota" else "Agendar paseo")
+                    Text(
+                        when {
+                            isGuestMode -> "Pedir servicio"
+                            data.myPet == null -> "Registrar mascota"
+                            else -> "Agendar paseo"
+                        },
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
                 OutlinedButton(
                     onClick = { onNavigateTab(ClientTab.RASTREO) },
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(vertical = 14.dp, horizontal = 16.dp),
                     modifier = Modifier.weight(1f).testTag("hero_tracking_cta")
                 ) {
-                    Text("Ver rastreo")
+                    Text("Ver rastreo", style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -191,13 +274,27 @@ fun PlansScreen(
         }
 
         // Billing cycle switch
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Planes y tarifas", style = MaterialTheme.typography.headlineSmall)
+                StatusBadge(
+                    text = if (cyc == 3L) "Ahorro 10%" else "Mensual",
+                    tone = if (cyc == 3L) BadgeTone.OK else BadgeTone.NEUTRAL
+                )
+            }
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(14.dp),
+                color = sem.surfaceElevated,
                 border = BorderStroke(1.dp, sem.line)
             ) {
-                Row(modifier = Modifier.padding(4.dp)) {
+                Row(
+                    modifier = Modifier.padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     CycleToggleChip(
                         text = "Mensual",
                         selected = cyc == 1L,
@@ -237,10 +334,10 @@ fun PlansScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             listOf(
-                "Paseadores verificados",
+                "Antecedentes policiales verificados",
+                "Primeros auxilios caninos",
                 "Foto y GPS en cada paseo",
                 "Chat con tu paseador",
-                "Sin permanencia",
                 "Pago seguro Wompi / ePayco"
             ).forEach { label ->
                 Surface(
@@ -352,6 +449,64 @@ fun PlansScreen(
             }
         }
 
+        if (!isGuestMode && onSignOut != null) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = sem.surfaceElevated,
+                border = BorderStroke(1.dp, sem.line),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val accountLabel = userDisplayName?.takeIf { it.isNotBlank() }
+                        ?: userEmail?.substringBefore("@")
+                        ?: "Usuario"
+                    SmartAvatar(
+                        src = userPhotoUrl.orEmpty(),
+                        fallbackName = accountLabel,
+                        size = 38.dp
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = userDisplayName?.takeIf { it.isNotBlank() } ?: "Sesión con Google",
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            val (syncLabel, syncTone) = when (data.syncInfo.status) {
+                                CloudSyncStatus.SYNCED -> "En vivo" to BadgeTone.OK
+                                CloudSyncStatus.SYNCING -> "Sincronizando" to BadgeTone.SUN
+                                CloudSyncStatus.OFFLINE_CACHE -> "Caché local" to BadgeTone.NEUTRAL
+                            }
+                            StatusBadge(text = syncLabel, tone = syncTone)
+                        }
+                        Text(
+                            text = userEmail ?: "Cuenta conectada",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = sem.inkMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    TextButton(
+                        onClick = onSignOut,
+                        modifier = Modifier.testTag("client_sign_out_btn")
+                    ) {
+                        Text("Cerrar sesión")
+                    }
+                }
+            }
+        }
+
         // Footer actions
         Row(
             modifier = Modifier
@@ -369,11 +524,13 @@ fun PlansScreen(
                 TextButton(onClick = onOpenWhatsApp, modifier = Modifier.testTag("footer_whatsapp_btn")) {
                     Text("Escríbenos")
                 }
-                TextButton(
-                    onClick = { showResetConfirm = true },
-                    modifier = Modifier.testTag("footer_reset_btn")
-                ) {
-                    Text("Borrar mis datos", color = sem.inkMuted)
+                if (!isGuestMode) {
+                    TextButton(
+                        onClick = { showResetConfirm = true },
+                        modifier = Modifier.testTag("footer_reset_btn")
+                    ) {
+                        Text("Borrar mis datos", color = sem.inkMuted)
+                    }
                 }
             }
         }
@@ -403,46 +560,43 @@ fun PlansScreen(
 }
 
 @Composable
-private fun HeroOverlayPill(
-    icon: @Composable () -> Unit,
+private fun HeroStatBox(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconTint: Color,
+    value: String,
     label: String,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(99.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-        shadowElevation = 3.dp
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            icon()
-            Text(label, style = MaterialTheme.typography.labelSmall)
-        }
-    }
-}
-
-@Composable
-private fun HeroStatBox(icon: String, value: String, label: String, modifier: Modifier = Modifier) {
     val sem = LocalPaseaColors.current
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         color = sem.surfaceElevated,
         border = BorderStroke(1.dp, sem.line)
     ) {
         Column(
             modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            Text(icon, fontSize = 16.sp)
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(iconTint.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
             Text(
                 value,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1
             )
@@ -468,20 +622,23 @@ private fun CycleToggleChip(
 ) {
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(9.dp))
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
             .testTag(testTag),
-        shape = RoundedCornerShape(9.dp),
-        color = if (selected) MaterialTheme.colorScheme.onBackground else Color.Transparent
+        shape = RoundedCornerShape(10.dp),
+        color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
+        shadowElevation = if (selected) 2.dp else 0.dp,
+        border = if (selected) BorderStroke(1.dp, LocalPaseaColors.current.line) else null
     ) {
         Box(
-            modifier = Modifier.padding(vertical = 9.dp, horizontal = 8.dp),
+            modifier = Modifier.padding(vertical = 11.dp, horizontal = 8.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelMedium,
-                color = if (selected) MaterialTheme.colorScheme.background else LocalPaseaColors.current.inkMuted,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) MaterialTheme.colorScheme.primary else LocalPaseaColors.current.inkMuted,
                 maxLines = 1
             )
         }
@@ -500,7 +657,11 @@ private fun PlanCard(
     val billed = PaseaCatalog.planBilledTotal(plan, cycle)
 
     PaseaCard(
-        accentBorder = if (plan.top) MaterialTheme.colorScheme.primary else null
+        accentBorder = when {
+            isCurrent -> sem.ok
+            plan.top -> MaterialTheme.colorScheme.primary
+            else -> null
+        }
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -510,7 +671,7 @@ private fun PlanCard(
             Text(
                 text = plan.name.uppercase(),
                 style = MaterialTheme.typography.labelMedium,
-                color = sem.inkMuted,
+                color = if (plan.top) MaterialTheme.colorScheme.primary else sem.inkMuted,
                 letterSpacing = 1.sp
             )
             when {
@@ -518,7 +679,7 @@ private fun PlanCard(
                 plan.top -> StatusBadge("Popular", BadgeTone.SUN)
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = PaseaFormat.cop(monthly),
@@ -529,7 +690,7 @@ private fun PlanCard(
                 text = "/mes",
                 style = MaterialTheme.typography.bodyMedium,
                 color = sem.inkMuted,
-                modifier = Modifier.padding(bottom = 3.dp)
+                modifier = Modifier.padding(bottom = 4.dp)
             )
         }
         Text(
@@ -538,6 +699,7 @@ private fun PlanCard(
             color = sem.inkMuted
         )
         if (cycle == 3L) {
+            Spacer(Modifier.height(2.dp))
             Text(
                 text = "${PaseaFormat.cop(billed)} cada 3 meses",
                 style = MaterialTheme.typography.bodySmall,
@@ -545,25 +707,27 @@ private fun PlanCard(
                 fontWeight = FontWeight.SemiBold
             )
         }
+        Spacer(Modifier.height(14.dp))
+        HorizontalDivider(color = sem.line)
         Spacer(Modifier.height(12.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             plan.features.forEach { feat ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(18.dp)
+                            .size(20.dp)
                             .clip(CircleShape)
-                            .background(sem.ok),
+                            .background(sem.okBg),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             Icons.Rounded.Check,
                             contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(12.dp)
+                            tint = sem.ok,
+                            modifier = Modifier.size(13.dp)
                         )
                     }
                     Text(
@@ -574,21 +738,28 @@ private fun PlanCard(
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         if (plan.top && !isCurrent) {
             Button(
                 onClick = onPick,
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(vertical = 14.dp),
                 modifier = Modifier.fillMaxWidth().testTag("pick_plan_${plan.id}")
             ) {
-                Text("Elegir ${plan.name}")
+                Text("Elegir ${plan.name}", style = MaterialTheme.typography.labelLarge)
             }
         } else {
             OutlinedButton(
                 onClick = onPick,
                 enabled = !isCurrent,
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(vertical = 14.dp),
                 modifier = Modifier.fillMaxWidth().testTag("pick_plan_${plan.id}")
             ) {
-                Text(if (isCurrent) "Plan actual" else "Elegir ${plan.name}")
+                Text(
+                    if (isCurrent) "Plan actual" else "Elegir ${plan.name}",
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
         }
     }
@@ -614,12 +785,14 @@ fun PetScreen(
     ) -> Unit,
     onOpenChat: () -> Unit,
     onError: (String) -> Unit,
+    assignedWalker: Employee? = null,
     modifier: Modifier = Modifier
 ) {
     if (pet != null && !isEditing) {
         PetSummaryCard(
             pet = pet,
             employees = employees,
+            assignedWalker = assignedWalker,
             onEdit = onStartEdit,
             onOpenChat = onOpenChat,
             modifier = modifier
@@ -639,12 +812,13 @@ fun PetScreen(
 private fun PetSummaryCard(
     pet: Pet,
     employees: List<Employee>,
+    assignedWalker: Employee?,
     onEdit: () -> Unit,
     onOpenChat: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val sem = LocalPaseaColors.current
-    val walker = employees.firstOrNull { it.id == PaseaFormat.autoAssignWalkerId(pet, employees) }
+    val walker = assignedWalker ?: employees.firstOrNull { it.id == PaseaFormat.autoAssignWalkerId(pet, employees) }
 
     PaseaCard(modifier = modifier) {
         Row(
@@ -663,24 +837,12 @@ private fun PetSummaryCard(
             }
         }
         if (walker != null) {
-            Spacer(Modifier.height(10.dp))
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    SmartAvatar(src = walker.photo, fallbackName = walker.name, size = 28.dp)
-                    Text(
-                        "Paseador asignado: ${walker.name}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-            }
+            Spacer(Modifier.height(12.dp))
+            WalkerProfileCard(
+                walker = walker,
+                eyebrow = "Paseador asignado",
+                modifier = Modifier.testTag("pet_assigned_walker_card")
+            )
         }
 
         Spacer(Modifier.height(14.dp))
@@ -719,6 +881,8 @@ private fun PetSummaryCard(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(
                 onClick = onEdit,
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(vertical = 13.dp, horizontal = 16.dp),
                 modifier = Modifier.testTag("pet_edit_button")
             ) {
                 Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -727,6 +891,8 @@ private fun PetSummaryCard(
             }
             Button(
                 onClick = onOpenChat,
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(vertical = 13.dp, horizontal = 16.dp),
                 modifier = Modifier.weight(1f).testTag("pet_chat_button")
             ) {
                 Icon(Icons.AutoMirrored.Rounded.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -809,6 +975,7 @@ private fun PetFormCard(
             },
             label = { Text("Nombre de la mascota *") },
             placeholder = { Text("Ej.: Rocky") },
+            shape = RoundedCornerShape(14.dp),
             isError = nameErr != null,
             supportingText = nameErr?.let { err -> { Text(err) } },
             singleLine = true,
@@ -821,8 +988,9 @@ private fun PetFormCard(
             onValueChange = { if (it.length <= 40) breed = it },
             label = { Text("Raza") },
             placeholder = { Text("Ej.: Criollo") },
+            shape = RoundedCornerShape(14.dp),
             trailingIcon = {
-                TextButton(onClick = { showBreedChips = !showBreedChips }) {
+                IconButton(onClick = { showBreedChips = !showBreedChips }) {
                     Icon(
                         if (showBreedChips) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                         contentDescription = "Razas sugeridas"
@@ -866,6 +1034,7 @@ private fun PetFormCard(
                 value = age,
                 onValueChange = { if (it.length <= 2 && it.all { c -> c.isDigit() }) age = it },
                 label = { Text("Edad (años)") },
+                shape = RoundedCornerShape(14.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.weight(0.75f).testTag("pet_age_input")
@@ -874,6 +1043,7 @@ private fun PetFormCard(
                 value = phone,
                 onValueChange = { if (it.length <= 20) phone = it },
                 label = { Text("Teléfono") },
+                shape = RoundedCornerShape(14.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
                 modifier = Modifier.weight(1.25f).testTag("pet_phone_input")
@@ -898,6 +1068,7 @@ private fun PetFormCard(
             },
             label = { Text("Dirección de recogida *") },
             placeholder = { Text("Calle, número y apartamento") },
+            shape = RoundedCornerShape(14.dp),
             isError = addressErr != null,
             supportingText = addressErr?.let { err -> { Text(err) } },
             singleLine = true,
@@ -910,6 +1081,7 @@ private fun PetFormCard(
             onValueChange = { if (it.length <= 300) notes = it },
             label = { Text("Cuidados especiales") },
             placeholder = { Text("Alergias, miedo a otros perros, tira del collar...") },
+            shape = RoundedCornerShape(14.dp),
             minLines = 2,
             maxLines = 4,
             modifier = Modifier.fillMaxWidth().testTag("pet_notes_input")
@@ -920,6 +1092,8 @@ private fun PetFormCard(
             if (onCancel != null) {
                 OutlinedButton(
                     onClick = onCancel,
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(vertical = 14.dp, horizontal = 16.dp),
                     modifier = Modifier.testTag("pet_cancel_button")
                 ) {
                     Text("Cancelar")
@@ -942,6 +1116,8 @@ private fun PetFormCard(
                         onSave(cleanName, breed, size, age, phone, zone, cleanAddr, notes, photo)
                     }
                 },
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(vertical = 14.dp),
                 modifier = Modifier.weight(1f).testTag("pet_save_button")
             ) {
                 Text(if (existing != null) "Guardar cambios" else "Guardar mascota")

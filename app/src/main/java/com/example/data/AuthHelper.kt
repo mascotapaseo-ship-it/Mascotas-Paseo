@@ -134,6 +134,7 @@ object AuthHelper {
         } catch (e: CancellationException) {
             throw e
         } catch (e: GetCredentialCancellationException) {
+            Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             AuthResult.Cancelled
         } catch (e: NoCredentialException) {
             Log.e(TAG, "No Google accounts available on device", e)

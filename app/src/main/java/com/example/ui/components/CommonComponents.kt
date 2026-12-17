@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,7 +36,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.MedicalServices
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -69,9 +76,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.data.Employee
 import com.example.data.PaseaCatalog
 import com.example.data.PaseaFormat
 import com.example.ui.theme.LocalPaseaColors
+import java.util.Locale
 
 @Composable
 fun PaseaCard(
@@ -83,10 +92,15 @@ fun PaseaCard(
     val sem = LocalPaseaColors.current
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, accentBorder ?: sem.line),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        border = BorderStroke(
+            width = if (accentBorder != null) 1.5.dp else 1.dp,
+            color = accentBorder ?: sem.line
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (accentBorder != null) 4.dp else 1.5.dp
+        )
     ) {
         Column(
             modifier = Modifier
@@ -111,59 +125,61 @@ fun BannerStrip(
     val accent = if (isAdminAccent) sem.sun else MaterialTheme.colorScheme.primary
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, sem.line),
-        shadowElevation = 1.dp
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.28f)),
+        shadowElevation = 2.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
                     Brush.horizontalGradient(
-                        listOf(accent.copy(alpha = 0.08f), Color.Transparent)
+                        listOf(accent.copy(alpha = 0.11f), accent.copy(alpha = 0.02f), Color.Transparent)
                     )
                 )
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
                 modifier = Modifier
                     .width(4.dp)
-                    .height(64.dp)
+                    .height(34.dp)
+                    .clip(RoundedCornerShape(99.dp))
                     .background(accent)
             )
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (subtitle.isNotBlank()) {
                     Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = sem.inkMuted,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (subtitle.isNotBlank()) {
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = sem.inkMuted,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                 }
-                if (actionLabel != null && onAction != null) {
-                    Spacer(Modifier.width(10.dp))
-                    OutlinedButton(
-                        onClick = onAction,
-                        modifier = Modifier.testTag(actionTag),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Text(actionLabel, style = MaterialTheme.typography.labelMedium)
-                    }
+            }
+            if (actionLabel != null && onAction != null) {
+                OutlinedButton(
+                    onClick = onAction,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
+                    modifier = Modifier.testTag(actionTag),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = actionLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (isAdminAccent) sem.sunInk else MaterialTheme.colorScheme.primary
+                    )
                 }
             }
         }
@@ -226,6 +242,178 @@ fun StatusBadge(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun WalkerTrustBadges(
+    policeVerified: Boolean,
+    canineFirstAidCertified: Boolean,
+    compact: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val sem = LocalPaseaColors.current
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (policeVerified) {
+            Surface(
+                shape = RoundedCornerShape(99.dp),
+                color = sem.okBg,
+                border = BorderStroke(1.dp, sem.ok.copy(alpha = 0.34f)),
+                modifier = Modifier.testTag("badge_police_verified")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VerifiedUser,
+                        contentDescription = null,
+                        tint = sem.ok,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = if (compact) "Antecedentes verificados" else "Antecedentes policiales verificados",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = sem.ok,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+        if (canineFirstAidCertified) {
+            Surface(
+                shape = RoundedCornerShape(99.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)),
+                modifier = Modifier.testTag("badge_canine_first_aid")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MedicalServices,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = if (compact) "Primeros auxilios caninos" else "Certificado en primeros auxilios caninos",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+        if (!policeVerified && !canineFirstAidCertified) {
+            Surface(
+                shape = RoundedCornerShape(99.dp),
+                color = sem.surfaceElevated,
+                border = BorderStroke(1.dp, sem.line)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Shield,
+                        contentDescription = null,
+                        tint = sem.inkMuted,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = "Verificación en proceso",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = sem.inkMuted,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun WalkerProfileCard(
+    walker: Employee,
+    eyebrow: String = "Paseador asignado",
+    subtitle: String? = null,
+    trailingBadge: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val sem = LocalPaseaColors.current
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = sem.surfaceElevated,
+        border = BorderStroke(1.dp, sem.line)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SmartAvatar(src = walker.photo, fallbackName = walker.name, size = 44.dp)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = eyebrow.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        letterSpacing = 0.6.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = walker.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Star,
+                            contentDescription = null,
+                            tint = sem.sun,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = subtitle ?: "${String.format(Locale("es", "CO"), "%.1f", walker.rating)} · ${walker.walksDone} paseos · ${walker.city.ifBlank { "Colombia" }}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = sem.inkMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                if (trailingBadge != null) {
+                    trailingBadge()
+                }
+            }
+            WalkerTrustBadges(
+                policeVerified = walker.policeVerified,
+                canineFirstAidCertified = walker.canineFirstAidCertified,
+                compact = false
+            )
+        }
+    }
+}
+
 @Composable
 fun KpiTile(
     label: String,
@@ -237,23 +425,38 @@ fun KpiTile(
     val sem = LocalPaseaColors.current
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, sem.line)
+        border = BorderStroke(1.dp, sem.line),
+        shadowElevation = 1.dp
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text(
-                text = label.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = sem.inkMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(4.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(14.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(accentColor.copy(alpha = 0.85f))
+                )
+                Text(
+                    text = label.uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = sem.inkMuted,
+                    letterSpacing = 0.6.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.headlineMedium,
                 color = accentColor,
+                fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -276,27 +479,37 @@ fun DateBadgeBox(dateYmd: String, modifier: Modifier = Modifier) {
     val dayNum = cal.get(java.util.Calendar.DAY_OF_MONTH)
     val monthShort = PaseaCatalog.MONTHS[cal.get(java.util.Calendar.MONTH)].take(3).uppercase()
     Surface(
-        modifier = modifier.size(width = 48.dp, height = 50.dp),
-        shape = RoundedCornerShape(10.dp),
-        color = sem.surfaceElevated,
+        modifier = modifier.size(width = 48.dp, height = 52.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, sem.line)
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = dayNum.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold
-            )
-            Text(
-                text = monthShort,
-                style = MaterialTheme.typography.labelSmall,
-                color = sem.inkMuted,
-                fontSize = 10.sp
-            )
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f))
+                    .padding(vertical = 2.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = monthShort,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = dayNum.toString(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
         }
     }
 }
@@ -409,6 +622,7 @@ fun SmartAvatar(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PhotoPickerRow(
     photoSrc: String,
@@ -455,11 +669,18 @@ fun PhotoPickerRow(
             size = 66.dp,
             contentDescription = "Vista previa de foto"
         )
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 if (allowCamera) {
                     OutlinedButton(
                         onClick = { cameraLauncher.launch(null) },
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.testTag("photo_camera_button"),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                     ) {
@@ -474,6 +695,7 @@ fun PhotoPickerRow(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
                     },
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.testTag("photo_gallery_button"),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                 ) {
@@ -486,6 +708,7 @@ fun PhotoPickerRow(
                 val sem = LocalPaseaColors.current
                 OutlinedButton(
                     onClick = { onPhotoChanged("") },
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.testTag("photo_clear_button"),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = sem.danger),
                     border = BorderStroke(1.dp, sem.danger.copy(alpha = 0.5f)),
@@ -516,6 +739,7 @@ fun ZoneSelectorField(
             onValueChange = {},
             readOnly = true,
             label = { Text(label) },
+            shape = RoundedCornerShape(14.dp),
             trailingIcon = { Icon(Icons.Rounded.ExpandMore, contentDescription = "Seleccionar zona") },
             modifier = Modifier
                 .fillMaxWidth()
@@ -540,14 +764,25 @@ fun ZoneSelectorField(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                 )
                 group.zones.forEach { zone ->
+                    val isSelected = zone == selectedZone
                     DropdownMenuItem(
                         text = {
                             Text(
                                 text = zone,
-                                fontWeight = if (zone == selectedZone) FontWeight.Bold else FontWeight.Normal,
-                                color = if (zone == selectedZone) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                             )
                         },
+                        trailingIcon = if (isSelected) {
+                            {
+                                Icon(
+                                    Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        } else null,
                         onClick = {
                             onZoneSelected(zone)
                             expanded = false

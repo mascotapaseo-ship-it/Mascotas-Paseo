@@ -20,7 +20,7 @@ import kotlin.math.roundToInt
 data class UserWorkspace(
     @DocumentId val id: String = "",
     val userId: String = "",
-    val theme: String = "auto",
+    val theme: String = "light",
     val plan: String? = null,
     val cycle: Long = 1L,
     val startedAt: String? = null,
@@ -28,6 +28,9 @@ data class UserWorkspace(
     val whatsapp: String = "573000000000",
     val adminPin: String = "2398",
     val seeded: Boolean = false,
+    val displayName: String = "",
+    val email: String = "",
+    val photoUrl: String = "",
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
@@ -70,6 +73,8 @@ data class Employee(
     val rating: Double = 5.0,
     val walksDone: Long = 0L,
     val notes: String = "",
+    val policeVerified: Boolean = true,
+    val canineFirstAidCertified: Boolean = true,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )

@@ -14,6 +14,9 @@
         "whatsapp": { "type": "string" },
         "adminPin": { "type": "string" },
         "seeded": { "type": "boolean" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -60,6 +63,8 @@
         "rating": { "type": "number" },
         "walksDone": { "type": "integer" },
         "notes": { "type": "string" },
+        "policeVerified": { "type": "boolean" },
+        "canineFirstAidCertified": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

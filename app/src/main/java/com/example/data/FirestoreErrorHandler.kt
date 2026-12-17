@@ -3,6 +3,8 @@ package com.example.data
 import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.CancellationException
+import org.json.JSONArray
 import org.json.JSONObject
 
 enum class OperationType(val value: String) {
@@ -15,7 +17,7 @@ enum class OperationType(val value: String) {
 }
 
 object FirestoreErrorHandler {
-    private const val TAG = "PaseaCostaFirestore"
+    private const val TAG = "FirestoreError"
 
     fun handleFirestoreError(
         error: Throwable,
@@ -23,19 +25,33 @@ object FirestoreErrorHandler {
         path: String?,
         auth: FirebaseAuth
     ): String {
+        val causes = generateSequence(error) { it.cause }
+        val rootError = causes.firstOrNull { it is FirebaseFirestoreException }
+            ?: causes.firstOrNull { it !is CancellationException }
+            ?: error
+
         val currentUser = auth.currentUser
+        val providerInfoList = currentUser?.providerData?.map { provider ->
+            JSONObject().apply {
+                put("providerId", provider.providerId)
+                put("email", provider.email)
+            }
+        } ?: emptyList()
+
         val payload = JSONObject().apply {
-            put("error", error.message ?: "Unknown Firestore error")
+            put("error", rootError.message ?: rootError.toString())
             put("operationType", operationType.value)
             put("path", path ?: "")
             put("authInfo", JSONObject().apply {
                 put("userId", currentUser?.uid ?: "")
                 put("email", currentUser?.email ?: "")
                 put("emailVerified", currentUser?.isEmailVerified ?: false)
+                put("tenantId", currentUser?.tenantId)
+                put("providerInfo", JSONArray(providerInfoList))
             })
         }
-        Log.e(TAG, "Firestore Error: $payload", error)
-        return mapToSpanishMessage(error)
+        Log.e(TAG, "Firestore Error: $payload", rootError)
+        return mapToSpanishMessage(rootError)
     }
 
     fun mapToSpanishMessage(error: Throwable): String {

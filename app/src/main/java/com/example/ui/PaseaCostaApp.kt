@@ -45,25 +45,34 @@ import androidx.compose.material.icons.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Login
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -72,10 +81,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -90,7 +101,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -105,8 +115,11 @@ import com.example.data.AuthResult
 import com.example.data.ClientTab
 import com.example.data.CloudSyncStatus
 import com.example.data.FirebaseClient
+import com.example.data.PaseaCatalog
 import com.example.data.PaseaCostaRepository
 import com.example.data.PaseaFormat
+import com.example.data.UserWorkspace
+import com.example.ui.components.AdminWalkFormDialog
 import com.example.ui.components.ClientDetailDialog
 import com.example.ui.components.ClientFormDialog
 import com.example.ui.components.EmployeeFormDialog
@@ -123,7 +136,10 @@ import com.example.ui.screens.AdminNoticesScreen
 import com.example.ui.screens.AdminPhotosScreen
 import com.example.ui.screens.AdminStatsScreen
 import com.example.ui.screens.AdminWalksScreen
-import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.GoogleSignInPromptSheet
+import com.example.ui.screens.GuestPetPreviewScreen
+import com.example.ui.screens.GuestTrackingPreviewScreen
+import com.example.ui.screens.GuestWalksPreviewScreen
 import com.example.ui.screens.PetScreen
 import com.example.ui.screens.PlansScreen
 import com.example.ui.screens.TrackingScreen
@@ -132,6 +148,13 @@ import com.example.ui.theme.LocalPaseaColors
 import com.example.ui.theme.PaseaCostaTheme
 import com.example.ui.theme.WhatsAppGreen
 import kotlinx.coroutines.launch
+
+sealed interface PendingServiceAction {
+    data class SelectPlan(val planId: String, val cycle: Long) : PendingServiceAction
+    data class OpenTab(val tab: ClientTab) : PendingServiceAction
+    data object OpenAdmin : PendingServiceAction
+    data object None : PendingServiceAction
+}
 
 @Composable
 fun PaseaCostaApp() {
@@ -144,39 +167,113 @@ fun PaseaCostaApp() {
     val currentUser by remember(auth) { AuthHelper.authStateFlow(auth) }
         .collectAsStateWithLifecycle(initialValue = auth.currentUser)
 
-    var authBusy by remember { mutableStateOf(false) }
-    var authError by remember { mutableStateOf<String?>(null) }
-
     LaunchedEffect(Unit) {
         if (auth.currentUser == null) {
-            authBusy = true
-            when (val res = AuthHelper.attemptAutoSignIn(context, webClientId, auth)) {
-                is AuthResult.Error -> authError = res.message
-                else -> Unit
-            }
-            authBusy = false
+            AuthHelper.attemptAutoSignIn(context, webClientId, auth)
         }
+    }
+
+    var authBusy by remember { mutableStateOf(false) }
+    var authError by remember { mutableStateOf<String?>(null) }
+    var showSignInSheet by remember { mutableStateOf(false) }
+    var pendingAction by remember { mutableStateOf<PendingServiceAction?>(null) }
+    var guestTheme by remember { mutableStateOf("light") }
+    var guestCycle by remember { mutableLongStateOf(1L) }
+    var guestTab by remember { mutableStateOf(ClientTab.PLANES) }
+
+    val requestSignInForService: (PendingServiceAction) -> Unit = { action ->
+        pendingAction = action
+        authError = null
+        showSignInSheet = true
     }
 
     val user = currentUser
     if (user == null) {
-        PaseaCostaTheme {
-            AuthScreen(
-                isLoading = authBusy,
-                errorMessage = authError,
-                onGoogleSignIn = {
-                    scope.launch {
-                        authBusy = true
-                        authError = null
-                        when (val res = AuthHelper.signInWithGoogleButton(context, webClientId, auth)) {
-                            is AuthResult.Error -> authError = res.message
-                            AuthResult.Cancelled -> Unit
-                            is AuthResult.Success -> Unit
-                        }
-                        authBusy = false
-                    }
-                }
+        PaseaCostaTheme(themeMode = guestTheme) {
+            GuestAppContent(
+                selectedTab = guestTab,
+                cycle = guestCycle,
+                onSelectTab = { guestTab = it },
+                onSetCycle = { guestCycle = it },
+                onCycleTheme = {
+                    val order = listOf("auto", "light", "dark")
+                    guestTheme = order[(order.indexOf(guestTheme).coerceAtLeast(0) + 1) % order.size]
+                },
+                onRequestService = requestSignInForService
             )
+
+            if (showSignInSheet) {
+                val (promptTitle, promptSubtitle, planIdForSheet) = when (val act = pendingAction) {
+                    is PendingServiceAction.SelectPlan -> {
+                        val planName = PaseaCatalog.getPlan(act.planId)?.name ?: "tu plan"
+                        Triple(
+                            "Inicia sesión para activar el Plan $planName",
+                            "Conecta tu cuenta de Google para guardar tu plan, registrar a tu mascota y agendar tus paseos.",
+                            act.planId
+                        )
+                    }
+                    is PendingServiceAction.OpenTab -> when (act.tab) {
+                        ClientTab.MASCOTA -> Triple(
+                            "Inicia sesión para registrar a tu mascota",
+                            "Conecta tu cuenta de Google para guardar el perfil de tu perro y asignarle un paseador verificado.",
+                            null
+                        )
+                        ClientTab.PASEOS -> Triple(
+                            "Inicia sesión para agendar paseos",
+                            "Conecta tu cuenta de Google para reservar horarios, ver a tu paseador y recibir fotos.",
+                            null
+                        )
+                        ClientTab.RASTREO -> Triple(
+                            "Inicia sesión para activar el rastreo GPS",
+                            "Conecta tu cuenta de Google para seguir el recorrido de tu perro en tiempo real.",
+                            null
+                        )
+                        ClientTab.PLANES -> Triple(
+                            "Inicia sesión con Google",
+                            "Guarda tu plan, tu mascota y tus paseos sincronizados en la nube.",
+                            null
+                        )
+                    }
+                    PendingServiceAction.OpenAdmin -> Triple(
+                        "Inicia sesión para abrir el panel",
+                        "Conecta tu cuenta de Google antes de ingresar al panel de administración.",
+                        null
+                    )
+                    PendingServiceAction.None, null -> Triple(
+                        "Inicia sesión con Google",
+                        "Conecta tu cuenta de Google para pedir servicios, registrar tu mascota y gestionar tus paseos.",
+                        null
+                    )
+                }
+
+                GoogleSignInPromptSheet(
+                    title = promptTitle,
+                    subtitle = promptSubtitle,
+                    selectedPlanId = planIdForSheet,
+                    selectedCycle = (pendingAction as? PendingServiceAction.SelectPlan)?.cycle ?: guestCycle,
+                    isLoading = authBusy,
+                    errorMessage = authError,
+                    onGoogleSignIn = {
+                        scope.launch {
+                            authBusy = true
+                            authError = null
+                            when (val res = AuthHelper.signInWithGoogleButton(context, webClientId, auth)) {
+                                is AuthResult.Error -> authError = res.message
+                                AuthResult.Cancelled -> Unit
+                                is AuthResult.Success -> {
+                                    showSignInSheet = false
+                                }
+                            }
+                            authBusy = false
+                        }
+                    },
+                    onDismiss = {
+                        showSignInSheet = false
+                        pendingAction = null
+                        authError = null
+                    }
+                )
+            }
         }
     } else {
         key(user.uid) {
@@ -197,15 +294,45 @@ fun PaseaCostaApp() {
             val workspaceState by vm.workspaceState.collectAsStateWithLifecycle()
             val uiState by vm.ui.collectAsStateWithLifecycle()
 
-            val themeMode = (workspaceState as? WorkspaceUiState.Ready)?.data?.workspace?.theme ?: "auto"
+            LaunchedEffect(user.uid, workspaceState is WorkspaceUiState.Ready) {
+                if (workspaceState is WorkspaceUiState.Ready) {
+                    val action = pendingAction
+                    if (action != null) {
+                        pendingAction = null
+                        when (action) {
+                            is PendingServiceAction.SelectPlan -> {
+                                vm.activatePlanFromPending(action.planId, action.cycle)
+                            }
+                            is PendingServiceAction.OpenTab -> {
+                                vm.selectClientTab(action.tab)
+                            }
+                            PendingServiceAction.OpenAdmin -> {
+                                vm.onLockClicked()
+                            }
+                            PendingServiceAction.None -> {
+                                if (guestTab != ClientTab.PLANES) {
+                                    vm.selectClientTab(guestTab)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            val themeMode = (workspaceState as? WorkspaceUiState.Ready)?.data?.workspace?.theme ?: guestTheme
             PaseaCostaTheme(themeMode = themeMode) {
                 AuthenticatedAppContent(
                     workspaceState = workspaceState,
                     uiState = uiState,
                     userEmail = user.email,
+                    userDisplayName = user.displayName,
+                    userPhotoUrl = user.photoUrl?.toString(),
                     vm = vm,
                     onSignOut = {
                         scope.launch {
+                            guestTab = ClientTab.PLANES
+                            pendingAction = null
+                            showSignInSheet = false
                             AuthHelper.signOut(
                                 context = context,
                                 auth = auth,
@@ -219,11 +346,259 @@ fun PaseaCostaApp() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GuestAppContent(
+    selectedTab: ClientTab,
+    cycle: Long,
+    onSelectTab: (ClientTab) -> Unit,
+    onSetCycle: (Long) -> Unit,
+    onCycleTheme: () -> Unit,
+    onRequestService: (PendingServiceAction) -> Unit
+) {
+    val context = LocalContext.current
+    val sem = LocalPaseaColors.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val guestData = remember(cycle) {
+        PaseaData(
+            workspace = UserWorkspace(
+                brandName = "PaseaCosta",
+                cycle = cycle
+            )
+        )
+    }
+
+    BackHandler(enabled = selectedTab != ClientTab.PLANES) {
+        onSelectTab(ClientTab.PLANES)
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isWide = maxWidth >= 640.dp
+
+        Scaffold(
+            contentWindowInsets = WindowInsets.safeDrawing,
+            containerColor = MaterialTheme.colorScheme.background,
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            topBar = {
+                Column {
+                    TopAppBar(
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
+                        ),
+                        title = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(RoundedCornerShape(11.dp))
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(MaterialTheme.colorScheme.primary, sem.seaGradientEnd)
+                                            )
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Pets,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Text(
+                                    text = stringResource(R.string.app_name),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        },
+                        actions = {
+                            FilledTonalButton(
+                                onClick = { onRequestService(PendingServiceAction.None) },
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("top_guest_sign_in_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Login,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    text = stringResource(R.string.guest_sign_in_action),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                            IconButton(
+                                onClick = onCycleTheme,
+                                modifier = Modifier.testTag("top_theme_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Brightness6,
+                                    contentDescription = stringResource(R.string.change_theme)
+                                )
+                            }
+                            IconButton(
+                                onClick = { onRequestService(PendingServiceAction.OpenAdmin) },
+                                modifier = Modifier.testTag("top_admin_lock_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Lock,
+                                    contentDescription = stringResource(R.string.admin_lock),
+                                    tint = sem.inkMuted
+                                )
+                            }
+                        }
+                    )
+                    HorizontalDivider(color = sem.line)
+                }
+            },
+            bottomBar = {
+                if (!isWide) {
+                    Column {
+                        HorizontalDivider(color = sem.line)
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 0.dp
+                        ) {
+                            val navColors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = sem.inkMuted,
+                                unselectedTextColor = sem.inkMuted
+                            )
+                            ClientTab.entries.forEach { tab ->
+                                val isSelected = selectedTab == tab
+                                NavigationBarItem(
+                                    selected = isSelected,
+                                    onClick = { onSelectTab(tab) },
+                                    colors = navColors,
+                                    icon = { Icon(clientTabIcon(tab, isSelected), contentDescription = tab.label) },
+                                    label = { Text(tab.label, maxLines = 1) },
+                                    modifier = Modifier.testTag("nav_client_${tab.name.lowercase()}")
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = {
+                        openWhatsAppSupport(context, guestData.workspace.whatsapp) { _ -> }
+                    },
+                    containerColor = WhatsAppGreen,
+                    contentColor = Color.White,
+                    shape = CircleShape,
+                    modifier = Modifier.testTag("whatsapp_fab")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Chat,
+                        contentDescription = stringResource(R.string.whatsapp_support)
+                    )
+                }
+            }
+        ) { innerPadding ->
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                if (isWide) {
+                    NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
+                        val railColors = NavigationRailItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            unselectedIconColor = sem.inkMuted,
+                            unselectedTextColor = sem.inkMuted
+                        )
+                        ClientTab.entries.forEach { tab ->
+                            val isSelected = selectedTab == tab
+                            NavigationRailItem(
+                                selected = isSelected,
+                                onClick = { onSelectTab(tab) },
+                                colors = railColors,
+                                icon = { Icon(clientTabIcon(tab, isSelected), contentDescription = tab.label) },
+                                label = { Text(tab.label, maxLines = 1) }
+                            )
+                        }
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState()),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .widthIn(max = 760.dp)
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        when (selectedTab) {
+                            ClientTab.PLANES -> PlansScreen(
+                                data = guestData,
+                                isGuestMode = true,
+                                onSetCycle = onSetCycle,
+                                onPickPlan = { planId ->
+                                    onRequestService(PendingServiceAction.SelectPlan(planId, cycle))
+                                },
+                                onHeroPrimaryAction = {
+                                    onRequestService(PendingServiceAction.OpenTab(ClientTab.MASCOTA))
+                                },
+                                onNavigateTab = onSelectTab,
+                                onOpenWhatsApp = {
+                                    openWhatsAppSupport(context, guestData.workspace.whatsapp) { _ -> }
+                                },
+                                onResetData = {}
+                            )
+                            ClientTab.MASCOTA -> GuestPetPreviewScreen(
+                                onRequestSignInForPet = {
+                                    onRequestService(PendingServiceAction.OpenTab(ClientTab.MASCOTA))
+                                },
+                                onViewPlans = { onSelectTab(ClientTab.PLANES) }
+                            )
+                            ClientTab.PASEOS -> GuestWalksPreviewScreen(
+                                onRequestSignInForWalks = {
+                                    onRequestService(PendingServiceAction.OpenTab(ClientTab.PASEOS))
+                                },
+                                onViewPlans = { onSelectTab(ClientTab.PLANES) }
+                            )
+                            ClientTab.RASTREO -> GuestTrackingPreviewScreen(
+                                onRequestSignInForTracking = {
+                                    onRequestService(PendingServiceAction.OpenTab(ClientTab.RASTREO))
+                                },
+                                onNavigateTab = onSelectTab
+                            )
+                        }
+                        Spacer(Modifier.height(72.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun AuthenticatedAppContent(
     workspaceState: WorkspaceUiState,
     uiState: NavigationAndModalState,
     userEmail: String?,
+    userDisplayName: String?,
+    userPhotoUrl: String?,
     vm: PaseaCostaViewModel,
     onSignOut: () -> Unit
 ) {
@@ -279,6 +654,8 @@ private fun AuthenticatedAppContent(
                 data = workspaceState.data,
                 uiState = uiState,
                 userEmail = userEmail,
+                userDisplayName = userDisplayName,
+                userPhotoUrl = userPhotoUrl,
                 vm = vm,
                 onSignOut = onSignOut
             )
@@ -292,6 +669,8 @@ private fun MainScaffold(
     data: PaseaData,
     uiState: NavigationAndModalState,
     userEmail: String?,
+    userDisplayName: String?,
+    userPhotoUrl: String?,
     vm: PaseaCostaViewModel,
     onSignOut: () -> Unit
 ) {
@@ -314,7 +693,8 @@ private fun MainScaffold(
         uiState.lightboxPhoto != null ||
         uiState.detailPetId != null ||
         uiState.showClientFormModal ||
-        uiState.showEmployeeFormModal
+        uiState.showEmployeeFormModal ||
+        uiState.showWalkFormModal
 
     BackHandler(enabled = shouldInterceptBack) {
         vm.navigateBack()
@@ -328,121 +708,140 @@ private fun MainScaffold(
             containerColor = MaterialTheme.colorScheme.background,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.94f)
-                    ),
-                    title = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(RoundedCornerShape(9.dp))
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(MaterialTheme.colorScheme.primary, sem.seaGradientEnd)
-                                        )
-                                    ),
-                                contentAlignment = Alignment.Center
+                Column {
+                    TopAppBar(
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
+                        ),
+                        title = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(MaterialTheme.colorScheme.primary, sem.seaGradientEnd)
+                                            )
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = data.workspace.brandName.firstOrNull()?.uppercaseChar()?.toString() ?: "P",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = Color.White,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
                                 Text(
-                                    text = data.workspace.brandName.firstOrNull()?.uppercaseChar()?.toString() ?: "P",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = Color.White,
-                                    fontWeight = FontWeight.ExtraBold
+                                    text = data.workspace.brandName,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            Text(
-                                text = data.workspace.brandName,
-                                style = MaterialTheme.typography.titleLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    },
-                    actions = {
-                        val (syncIcon, syncTint, syncDesc) = when (data.syncInfo.status) {
-                            CloudSyncStatus.SYNCED -> Triple(
-                                Icons.Rounded.CloudDone,
-                                sem.ok,
-                                "Sincronizado en tiempo real con Firestore"
-                            )
-                            CloudSyncStatus.SYNCING -> Triple(
-                                Icons.Rounded.CloudSync,
-                                sem.sun,
-                                "Sincronizando cambios con Firestore"
-                            )
-                            CloudSyncStatus.OFFLINE_CACHE -> Triple(
-                                Icons.Rounded.CloudOff,
-                                sem.inkMuted,
-                                "Modo sin conexión usando caché local"
-                            )
-                        }
-                        IconButton(
-                            onClick = { vm.syncNow() },
-                            modifier = Modifier.testTag("top_sync_status_button")
-                        ) {
-                            Icon(
-                                imageVector = syncIcon,
-                                contentDescription = syncDesc,
-                                tint = syncTint
-                            )
-                        }
-                        IconButton(
-                            onClick = { vm.toggleNotifs(true) },
-                            modifier = Modifier.testTag("top_notifications_button")
-                        ) {
-                            BadgedBox(
-                                badge = {
-                                    if (data.unreadCount > 0) {
-                                        Badge(containerColor = sem.sun, contentColor = sem.sunInk) {
-                                            Text(if (data.unreadCount > 9) "9+" else data.unreadCount.toString())
-                                        }
-                                    }
-                                }
+                        },
+                        actions = {
+                            val (syncIcon, syncTint, syncDesc) = when (data.syncInfo.status) {
+                                CloudSyncStatus.SYNCED -> Triple(
+                                    Icons.Rounded.CloudDone,
+                                    sem.ok,
+                                    "Sincronizado en tiempo real con Firestore"
+                                )
+                                CloudSyncStatus.SYNCING -> Triple(
+                                    Icons.Rounded.CloudSync,
+                                    sem.sun,
+                                    "Sincronizando cambios con Firestore"
+                                )
+                                CloudSyncStatus.OFFLINE_CACHE -> Triple(
+                                    Icons.Rounded.CloudOff,
+                                    sem.inkMuted,
+                                    "Modo sin conexión usando caché local"
+                                )
+                            }
+                            IconButton(
+                                onClick = { vm.syncNow() },
+                                modifier = Modifier.testTag("top_sync_status_button")
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.NotificationsNone,
-                                    contentDescription = stringResource(R.string.notifications)
+                                    imageVector = syncIcon,
+                                    contentDescription = syncDesc,
+                                    tint = syncTint
+                                )
+                            }
+                            IconButton(
+                                onClick = { vm.toggleNotifs(true) },
+                                modifier = Modifier.testTag("top_notifications_button")
+                            ) {
+                                BadgedBox(
+                                    badge = {
+                                        if (data.unreadCount > 0) {
+                                            Badge(containerColor = sem.sun, contentColor = sem.sunInk) {
+                                                Text(if (data.unreadCount > 9) "9+" else data.unreadCount.toString())
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.NotificationsNone,
+                                        contentDescription = stringResource(R.string.notifications)
+                                    )
+                                }
+                            }
+                            IconButton(
+                                onClick = { vm.cycleTheme() },
+                                modifier = Modifier.testTag("top_theme_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Brightness6,
+                                    contentDescription = stringResource(R.string.change_theme)
+                                )
+                            }
+                            IconButton(
+                                onClick = { vm.onLockClicked() },
+                                modifier = Modifier.testTag("top_admin_lock_button")
+                            ) {
+                                Icon(
+                                    imageVector = if (uiState.isAdminMode) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
+                                    contentDescription = stringResource(R.string.admin_lock),
+                                    tint = if (uiState.isAdminMode) sem.ok else sem.inkMuted
                                 )
                             }
                         }
-                        IconButton(
-                            onClick = { vm.cycleTheme() },
-                            modifier = Modifier.testTag("top_theme_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Brightness6,
-                                contentDescription = stringResource(R.string.change_theme)
-                            )
-                        }
-                        IconButton(
-                            onClick = { vm.onLockClicked() },
-                            modifier = Modifier.testTag("top_admin_lock_button")
-                        ) {
-                            Icon(
-                                imageVector = if (uiState.isAdminMode) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
-                                contentDescription = stringResource(R.string.admin_lock),
-                                tint = if (uiState.isAdminMode) sem.ok else sem.inkMuted
-                            )
-                        }
-                    }
-                )
+                    )
+                    HorizontalDivider(color = sem.line)
+                }
             },
             bottomBar = {
                 if (!isWide && !uiState.isAdminMode) {
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                        ClientTab.entries.forEach { tab ->
-                            NavigationBarItem(
-                                selected = uiState.clientTab == tab,
-                                onClick = { vm.selectClientTab(tab) },
-                                icon = { Icon(clientTabIcon(tab), contentDescription = tab.label) },
-                                label = { Text(tab.label, maxLines = 1) },
-                                modifier = Modifier.testTag("nav_client_${tab.name.lowercase()}")
+                    Column {
+                        HorizontalDivider(color = sem.line)
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 0.dp
+                        ) {
+                            val navColors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = sem.inkMuted,
+                                unselectedTextColor = sem.inkMuted
                             )
+                            ClientTab.entries.forEach { tab ->
+                                val isSelected = uiState.clientTab == tab
+                                NavigationBarItem(
+                                    selected = isSelected,
+                                    onClick = { vm.selectClientTab(tab) },
+                                    colors = navColors,
+                                    icon = { Icon(clientTabIcon(tab, isSelected), contentDescription = tab.label) },
+                                    label = { Text(tab.label, maxLines = 1) },
+                                    modifier = Modifier.testTag("nav_client_${tab.name.lowercase()}")
+                                )
+                            }
                         }
                     }
                 }
@@ -477,20 +876,31 @@ private fun MainScaffold(
                     NavigationRail(
                         containerColor = MaterialTheme.colorScheme.surface
                     ) {
+                        val railColors = NavigationRailItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            unselectedIconColor = sem.inkMuted,
+                            unselectedTextColor = sem.inkMuted
+                        )
                         if (!uiState.isAdminMode) {
                             ClientTab.entries.forEach { tab ->
+                                val isSelected = uiState.clientTab == tab
                                 NavigationRailItem(
-                                    selected = uiState.clientTab == tab,
+                                    selected = isSelected,
                                     onClick = { vm.selectClientTab(tab) },
-                                    icon = { Icon(clientTabIcon(tab), contentDescription = tab.label) },
+                                    colors = railColors,
+                                    icon = { Icon(clientTabIcon(tab, isSelected), contentDescription = tab.label) },
                                     label = { Text(tab.label, maxLines = 1) }
                                 )
                             }
                         } else {
                             AdminTab.entries.forEach { tab ->
+                                val isSelected = uiState.adminTab == tab
                                 NavigationRailItem(
-                                    selected = uiState.adminTab == tab,
+                                    selected = isSelected,
                                     onClick = { vm.selectAdminTab(tab) },
+                                    colors = railColors,
                                     icon = { Icon(adminTabIcon(tab), contentDescription = tab.label) },
                                     label = { Text(tab.label, maxLines = 1) }
                                 )
@@ -528,6 +938,9 @@ private fun MainScaffold(
                                 when (uiState.clientTab) {
                                     ClientTab.PLANES -> PlansScreen(
                                         data = data,
+                                        userEmail = userEmail ?: data.workspace.email.takeIf { it.isNotBlank() },
+                                        userDisplayName = userDisplayName ?: data.workspace.displayName.takeIf { it.isNotBlank() },
+                                        userPhotoUrl = userPhotoUrl ?: data.workspace.photoUrl.takeIf { it.isNotBlank() },
                                         onSetCycle = { vm.setCycle(it) },
                                         onPickPlan = { vm.pickPlan(it) },
                                         onNavigateTab = { vm.selectClientTab(it) },
@@ -536,7 +949,8 @@ private fun MainScaffold(
                                                 vm.showToast(err)
                                             }
                                         },
-                                        onResetData = { vm.resetAllData() }
+                                        onResetData = { vm.resetAllData() },
+                                        onSignOut = onSignOut
                                     )
                                     ClientTab.MASCOTA -> PetScreen(
                                         pet = data.myPet,
@@ -548,7 +962,8 @@ private fun MainScaffold(
                                             vm.saveMyPet(name, breed, size, age, phone, zone, address, notes, photo)
                                         },
                                         onOpenChat = { vm.openChat() },
-                                        onError = { vm.showToast(it) }
+                                        onError = { vm.showToast(it) },
+                                        assignedWalker = data.assignedWalkerFor(data.myPet)
                                     )
                                     ClientTab.PASEOS -> WalksScreen(
                                         data = data,
@@ -574,7 +989,14 @@ private fun MainScaffold(
                                         data = data,
                                         onNavigateAdminTab = { vm.selectAdminTab(it) },
                                         onNewEmployee = { vm.openEmployeeForm(null) },
-                                        onNewClient = { vm.openClientForm(null) }
+                                        onNewClient = { vm.openClientForm(null) },
+                                        onNewWalk = { vm.openWalkForm(null, null) },
+                                        onEditWalk = { vm.openWalkForm(it, null) },
+                                        onFilterUnassigned = {
+                                            vm.updateWalkFilters(status = "scheduled", walker = "__unassigned__")
+                                            vm.selectAdminTab(AdminTab.PASEOS)
+                                        },
+                                        onExitAdmin = { vm.exitAdminMode() }
                                     )
                                     AdminTab.CLIENTES -> AdminClientsScreen(
                                         data = data,
@@ -589,14 +1011,21 @@ private fun MainScaffold(
                                         data = data,
                                         onNewEmployee = { vm.openEmployeeForm(null) },
                                         onEditEmployee = { vm.openEmployeeForm(it) },
-                                        onToggleEmployee = { vm.toggleEmployeeStatus(it) }
+                                        onToggleEmployee = { vm.toggleEmployeeStatus(it) },
+                                        onViewWalkerWalks = { emp ->
+                                            vm.updateWalkFilters(status = "", walker = emp.id)
+                                            vm.selectAdminTab(AdminTab.PASEOS)
+                                        }
                                     )
                                     AdminTab.PASEOS -> AdminWalksScreen(
                                         data = data,
                                         uiState = uiState,
                                         onFilterChanged = { st, wk -> vm.updateWalkFilters(status = st, walker = wk) },
+                                        onNewWalk = { vm.openWalkForm(null, null) },
+                                        onEditWalk = { vm.openWalkForm(it, null) },
                                         onStartWalk = { vm.startWalk(it) },
-                                        onFinishWalk = { vm.finishWalk(it) }
+                                        onFinishWalk = { vm.finishWalk(it) },
+                                        onChatWalk = { vm.openChat(asWalker = true, targetWalk = it) }
                                     )
                                     AdminTab.FOTOS -> AdminPhotosScreen(
                                         data = data,
@@ -646,14 +1075,19 @@ private fun MainScaffold(
     }
 
     if (uiState.showChatSheet) {
-        val walker = data.employees.firstOrNull {
-            it.id == PaseaFormat.autoAssignWalkerId(data.myPet, data.employees)
-        }
+        val targetWalk = uiState.chatWalkId?.let { id -> data.walks.firstOrNull { it.id == id } }
+            ?: data.activeClientWalk
+        val targetPet = targetWalk?.let { w -> data.pets.firstOrNull { it.id == w.petId } } ?: data.myPet
+        val walker = targetWalk?.walkerId?.let { wid -> data.employees.firstOrNull { it.id == wid } }
+            ?: data.assignedWalkerFor(targetPet)
         WalkerChatSheet(
             walker = walker,
             messages = data.chatMessages,
             onSend = { vm.sendChatMessage(it) },
-            onDismiss = { vm.closeChat() }
+            onDismiss = { vm.closeChat() },
+            activeWalk = targetWalk,
+            pet = targetPet,
+            isWalkerConsole = uiState.chatAsWalker
         )
     }
 
@@ -672,6 +1106,8 @@ private fun MainScaffold(
                 employees = data.employees,
                 walks = data.walks,
                 onEdit = { vm.openClientForm(targetPet) },
+                onScheduleWalk = { vm.openWalkForm(null, targetPet.id) },
+                onDelete = { vm.deleteClient(targetPet) },
                 onDismiss = { vm.openClientDetail(null) }
             )
         }
@@ -691,11 +1127,37 @@ private fun MainScaffold(
     if (uiState.showEmployeeFormModal) {
         EmployeeFormDialog(
             existing = uiState.editingEmployee,
-            onSave = { existing, name, phone, city, rating, zonesCsv, photo ->
-                vm.saveEmployee(existing, name, phone, city, rating, zonesCsv, photo)
+            onSave = { existing, name, phone, city, rating, zonesCsv, notes, photo, policeVerified, canineFirstAidCertified ->
+                vm.saveEmployee(
+                    existing,
+                    name,
+                    phone,
+                    city,
+                    rating,
+                    zonesCsv,
+                    notes,
+                    photo,
+                    policeVerified,
+                    canineFirstAidCertified
+                )
             },
+            onDelete = { vm.deleteEmployee(it) },
             onError = { vm.showToast(it) },
             onDismiss = { vm.closeEmployeeForm() }
+        )
+    }
+
+    if (uiState.showWalkFormModal) {
+        AdminWalkFormDialog(
+            existingWalk = uiState.editingWalk,
+            prefillPetId = uiState.prefillWalkPetId,
+            pets = data.pets,
+            employees = data.employees,
+            onSave = { existingWalk, petId, walkerId, date, slotId, status, notes ->
+                vm.saveAdminWalk(existingWalk, petId, walkerId, date, slotId, status, notes)
+            },
+            onDelete = { vm.deleteAdminWalk(it) },
+            onDismiss = { vm.closeWalkForm() }
         )
     }
 }
@@ -706,56 +1168,62 @@ private fun AdminHorizontalTabStrip(
     onSelect: (AdminTab) -> Unit
 ) {
     val sem = LocalPaseaColors.current
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, sem.line)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+    Column {
+        Surface(
+            color = MaterialTheme.colorScheme.surface
         ) {
-            AdminTab.entries.forEach { tab ->
-                val isSelected = selected == tab
-                Surface(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(99.dp))
-                        .clickable { onSelect(tab) }
-                        .testTag("nav_admin_${tab.name.lowercase()}"),
-                    shape = RoundedCornerShape(99.dp),
-                    color = if (isSelected) sem.sun else sem.surfaceElevated,
-                    border = if (isSelected) null else BorderStroke(1.dp, sem.line)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AdminTab.entries.forEach { tab ->
+                    val isSelected = selected == tab
+                    Surface(
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(99.dp))
+                            .clickable { onSelect(tab) }
+                            .testTag("nav_admin_${tab.name.lowercase()}"),
+                        shape = RoundedCornerShape(99.dp),
+                        color = if (isSelected) sem.sun else sem.surfaceElevated,
+                        shadowElevation = if (isSelected) 2.dp else 0.dp,
+                        border = if (isSelected) null else BorderStroke(1.dp, sem.line)
                     ) {
-                        Icon(
-                            imageVector = adminTabIcon(tab),
-                            contentDescription = null,
-                            tint = if (isSelected) sem.sunInk else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = tab.label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (isSelected) sem.sunInk else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = adminTabIcon(tab),
+                                contentDescription = null,
+                                tint = if (isSelected) sem.sunInk else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = tab.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                color = if (isSelected) sem.sunInk else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
         }
+        HorizontalDivider(color = sem.line)
     }
 }
 
-private fun clientTabIcon(tab: ClientTab): ImageVector = when (tab) {
-    ClientTab.PLANES -> Icons.Rounded.AutoAwesome
-    ClientTab.MASCOTA -> Icons.Rounded.Pets
-    ClientTab.PASEOS -> Icons.Rounded.CalendarMonth
-    ClientTab.RASTREO -> Icons.Rounded.MyLocation
+private fun clientTabIcon(tab: ClientTab, selected: Boolean): ImageVector = when (tab) {
+    ClientTab.PLANES -> if (selected) Icons.Rounded.AutoAwesome else Icons.Outlined.AutoAwesome
+    ClientTab.MASCOTA -> if (selected) Icons.Rounded.Pets else Icons.Outlined.Pets
+    ClientTab.PASEOS -> if (selected) Icons.Rounded.CalendarMonth else Icons.Outlined.CalendarMonth
+    ClientTab.RASTREO -> if (selected) Icons.Rounded.MyLocation else Icons.Outlined.MyLocation
 }
 
 private fun adminTabIcon(tab: AdminTab): ImageVector = when (tab) {

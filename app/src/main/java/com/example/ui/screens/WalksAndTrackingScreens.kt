@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -76,9 +77,15 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.ClientTab
@@ -87,6 +94,7 @@ import com.example.data.PaseaCatalog
 import com.example.data.PaseaFormat
 import com.example.data.Pet
 import com.example.data.PlanSpec
+import com.example.data.TrackPoint
 import com.example.data.Walk
 import com.example.ui.NavigationAndModalState
 import com.example.ui.PaseaData
@@ -96,6 +104,7 @@ import com.example.ui.components.KpiTile
 import com.example.ui.components.PaseaCard
 import com.example.ui.components.SimpleDropdownField
 import com.example.ui.components.SmartAvatar
+import com.example.ui.components.WalkerTrustBadges
 import com.example.ui.components.SmartPhotoContent
 import com.example.ui.components.StatusBadge
 import com.example.ui.theme.LocalPaseaColors
@@ -103,8 +112,12 @@ import kotlinx.coroutines.delay
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 private fun ymdToUtcMillis(ymd: String): Long {
     val parts = ymd.split("-")
@@ -157,7 +170,7 @@ fun WalksScreen(
     val used = mine.count { PaseaFormat.monthKey(it.date) == mk }
     val left = max(0, plan.walks - used)
     val progress = (used.toFloat() / plan.walks.coerceAtLeast(1)).coerceIn(0f, 1f)
-    val walker = data.employees.firstOrNull { it.id == PaseaFormat.autoAssignWalkerId(pet, data.employees) }
+    val walker = data.assignedWalkerFor(pet)
     val renewal = PaseaFormat.nextRenewal(data.workspace.startedAt, data.workspace.cycle)
 
     val activeWalk = mine.firstOrNull { it.status == "active" }
@@ -201,6 +214,14 @@ fun WalksScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = sem.inkMuted
                     )
+                    if (walker != null) {
+                        Spacer(Modifier.height(6.dp))
+                        WalkerTrustBadges(
+                            policeVerified = walker.policeVerified,
+                            canineFirstAidCertified = walker.canineFirstAidCertified,
+                            compact = true
+                        )
+                    }
                 }
                 StatusBadge("Activo", BadgeTone.OK)
             }
@@ -237,14 +258,32 @@ fun WalksScreen(
             )
             if (activeWalk != null) {
                 Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    StatusBadge("Paseo en curso", BadgeTone.LIVE)
-                    Spacer(Modifier.width(8.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    StatusBadge(
+                        text = "Paseo en curso",
+                        tone = BadgeTone.LIVE,
+                        modifier = Modifier.align(Alignment.CenterVertically)
+                    )
                     TextButton(
                         onClick = { onNavigateTab(ClientTab.RASTREO) },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier.align(Alignment.CenterVertically)
                     ) {
-                        Text("Ver rastreo en vivo")
+                        Text("Ver rastreo")
+                    }
+                    TextButton(
+                        onClick = onOpenChat,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier
+                            .align(Alignment.CenterVertically)
+                            .testTag("walks_live_chat_button")
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.Chat, null, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Chat en vivo")
                     }
                 }
             } else if (upcoming.isNotEmpty()) {
@@ -292,6 +331,7 @@ fun WalksScreen(
                     onValueChange = {},
                     readOnly = true,
                     label = { Text("Fecha") },
+                    shape = RoundedCornerShape(14.dp),
                     trailingIcon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = "Elegir fecha") },
                     modifier = Modifier.fillMaxWidth().testTag("schedule_date_field")
                 )
@@ -353,9 +393,11 @@ fun WalksScreen(
             Button(
                 onClick = { onScheduleWalks(selectedDate, selectedSlot, repeat4Weeks) },
                 enabled = remainingSelected >= requestedCount,
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(vertical = 14.dp),
                 modifier = Modifier.fillMaxWidth().testTag("schedule_submit_button")
             ) {
-                Text("Agendar paseo")
+                Text("Agendar paseo", style = MaterialTheme.typography.labelLarge)
             }
         }
 
@@ -570,6 +612,7 @@ private fun OnboardingStepRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WalkRowClientItem(
     walk: Walk,
@@ -587,96 +630,109 @@ private fun WalkRowClientItem(
     val dayName = PaseaCatalog.DAYS[cal.get(Calendar.DAY_OF_WEEK) - 1].replaceFirstChar { it.uppercaseChar() }
     val dateLabel = "${cal.get(Calendar.DAY_OF_MONTH)} de ${PaseaCatalog.MONTHS[cal.get(Calendar.MONTH)]}"
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 12.dp)
-            .alpha(if (isPast || walk.status == "cancelled") 0.78f else 1f),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .alpha(if (isPast || walk.status == "cancelled") 0.80f else 1f),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        DateBadgeBox(walk.date)
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(dayName, style = MaterialTheme.typography.titleMedium)
-                when {
-                    walk.status == "cancelled" -> StatusBadge("Cancelado", BadgeTone.DANGER)
-                    walk.status == "active" -> StatusBadge("En curso", BadgeTone.LIVE)
-                    isPast && walk.rating > 0 -> StatusBadge("★".repeat(walk.rating.toInt()), BadgeTone.OK)
-                    isPast -> StatusBadge("Realizado", BadgeTone.NEUTRAL)
-                    walk.date == today -> StatusBadge("Hoy", BadgeTone.LIVE)
-                    walk.date == tomorrow -> StatusBadge("Mañana", BadgeTone.NEUTRAL)
-                    else -> StatusBadge("Programado", BadgeTone.NEUTRAL)
-                }
-            }
-            Text(
-                text = "$dateLabel · ${PaseaCatalog.slotLabel(walk.slot)} · ${walker?.name ?: "por asignar"}",
-                style = MaterialTheme.typography.bodySmall,
-                color = sem.inkMuted
-            )
-            if (walk.photos.isNotEmpty()) {
-                Spacer(Modifier.height(6.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    walk.photos.take(4).forEach { ph ->
-                        SmartPhotoContent(
-                            src = ph.src,
-                            fallbackText = "📸",
-                            contentDescription = "Foto del paseo",
-                            modifier = Modifier
-                                .size(46.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .border(1.dp, sem.line, RoundedCornerShape(8.dp))
-                                .clickable { onOpenPhoto(ph.src) }
-                        )
-                    }
-                    if (walk.photos.size > 4) {
-                        Text("+${walk.photos.size - 4}", style = MaterialTheme.typography.bodySmall, color = sem.inkMuted)
-                    }
-                }
-            }
-            if (isPast && walk.status != "cancelled" && walk.rating == 0L) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            DateBadgeBox(walk.date)
+            Column(modifier = Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text("Califica:", style = MaterialTheme.typography.bodySmall, color = sem.inkMuted)
-                    Spacer(Modifier.width(4.dp))
+                    Text(dayName, style = MaterialTheme.typography.titleMedium)
+                    when {
+                        walk.status == "cancelled" -> StatusBadge("Cancelado", BadgeTone.DANGER)
+                        walk.status == "active" -> StatusBadge("En curso", BadgeTone.LIVE)
+                        isPast && walk.rating > 0 -> StatusBadge("★".repeat(walk.rating.toInt()), BadgeTone.OK)
+                        isPast -> StatusBadge("Realizado", BadgeTone.NEUTRAL)
+                        walk.date == today -> StatusBadge("Hoy", BadgeTone.LIVE)
+                        walk.date == tomorrow -> StatusBadge("Mañana", BadgeTone.NEUTRAL)
+                        else -> StatusBadge("Programado", BadgeTone.NEUTRAL)
+                    }
+                }
+                Text(
+                    text = "$dateLabel · ${PaseaCatalog.slotLabel(walk.slot)} · ${walker?.name ?: "por asignar"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = sem.inkMuted
+                )
+            }
+            if (!isPast && walk.status != "cancelled") {
+                if (walk.status == "active") {
+                    Button(
+                        onClick = onGoTracking,
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.testTag("walk_go_tracking_${walk.id}")
+                    ) { Text("Ver rastreo", style = MaterialTheme.typography.labelMedium) }
+                } else {
+                    OutlinedButton(
+                        onClick = onCancel,
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.testTag("walk_cancel_${walk.id}")
+                    ) { Text("Cancelar", style = MaterialTheme.typography.labelMedium) }
+                }
+            }
+        }
+        if (walk.photos.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(start = 60.dp)
+            ) {
+                walk.photos.take(4).forEach { ph ->
+                    SmartPhotoContent(
+                        src = ph.src,
+                        fallbackText = "📸",
+                        contentDescription = "Foto del paseo",
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .border(1.dp, sem.line, RoundedCornerShape(10.dp))
+                            .clickable { onOpenPhoto(ph.src) }
+                    )
+                }
+                if (walk.photos.size > 4) {
+                    Text(
+                        "+${walk.photos.size - 4}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = sem.inkMuted,
+                        modifier = Modifier.align(Alignment.CenterVertically)
+                    )
+                }
+            }
+        }
+        if (isPast && walk.status != "cancelled" && walk.rating == 0L) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 60.dp)
+            ) {
+                Text("Califica:", style = MaterialTheme.typography.bodySmall, color = sem.inkMuted)
+                Spacer(Modifier.width(4.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                     (1..5).forEach { star ->
                         IconButton(
                             onClick = { onRate(star) },
-                            modifier = Modifier
-                                .size(34.dp)
-                                .testTag("rate_walk_${walk.id}_$star")
+                            modifier = Modifier.testTag("rate_walk_${walk.id}_$star")
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.StarBorder,
                                 contentDescription = "$star estrellas",
-                                tint = sem.sun
+                                tint = sem.sun,
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                     }
                 }
-            }
-        }
-        if (!isPast && walk.status != "cancelled") {
-            if (walk.status == "active") {
-                Button(
-                    onClick = onGoTracking,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    modifier = Modifier.testTag("walk_go_tracking_${walk.id}")
-                ) { Text("Ver rastreo", style = MaterialTheme.typography.labelMedium) }
-            } else {
-                OutlinedButton(
-                    onClick = onCancel,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    modifier = Modifier.testTag("walk_cancel_${walk.id}")
-                ) { Text("Cancelar", style = MaterialTheme.typography.labelMedium) }
             }
         }
     }
@@ -722,10 +778,26 @@ fun TrackingScreen(
         val route = remember(pet.id, pet.zone) { PaseaFormat.petRoute(pet) }
         val idx = active.trackIdx.toInt().coerceIn(0, (route.size - 1).coerceAtLeast(0))
         val targetPos = route[idx]
-        val animX by animateFloatAsState(targetPos.x, animationSpec = tween(1100, easing = LinearEasing), label = "mx")
-        val animY by animateFloatAsState(targetPos.y, animationSpec = tween(1100, easing = LinearEasing), label = "my")
+        val prevPos = route[(idx - 1).coerceAtLeast(0)]
+        val animX by animateFloatAsState(
+            targetValue = targetPos.x,
+            animationSpec = tween(1350, easing = LinearEasing),
+            label = "mx"
+        )
+        val animY by animateFloatAsState(
+            targetValue = targetPos.y,
+            animationSpec = tween(1350, easing = LinearEasing),
+            label = "my"
+        )
+        var facingRight by remember(active.id) { mutableStateOf(true) }
+        LaunchedEffect(targetPos.x, prevPos.x) {
+            val dx = targetPos.x - prevPos.x
+            if (abs(dx) > 0.4f) {
+                facingRight = dx >= 0f
+            }
+        }
         val pct = ((idx.toFloat() / max(1, route.size - 1)) * 100f).roundToInt()
-        val walker = data.employees.firstOrNull { it.id == active.walkerId }
+        val walker = data.employees.firstOrNull { it.id == active.walkerId } ?: data.assignedWalkerFor(pet)
         val walkerFirstName = walker?.name?.substringBefore(" ") ?: "Paseador"
 
         var elapsedSeconds by remember(active.id, active.startedAtMs) { mutableLongStateOf(0L) }
@@ -738,167 +810,36 @@ fun TrackingScreen(
         }
         val formattedTime = "${elapsedSeconds / 60}:${PaseaFormat.pad2((elapsedSeconds % 60).toInt())}"
 
-        val inf = rememberInfiniteTransition(label = "radar")
-        val pulseR by inf.animateFloat(
-            initialValue = 1.0f,
-            targetValue = 2.6f,
-            animationSpec = infiniteRepeatable(tween(1500), RepeatMode.Restart),
-            label = "radar_radius"
-        )
-        val pulseAlpha by inf.animateFloat(
-            initialValue = 0.55f,
-            targetValue = 0f,
-            animationSpec = infiniteRepeatable(tween(1500), RepeatMode.Restart),
-            label = "radar_alpha"
-        )
-
-        val primary = MaterialTheme.colorScheme.primary
-        val surfaceColor = MaterialTheme.colorScheme.surface
-
         PaseaCard(modifier = modifier) {
-            Text("Rastreo en vivo", style = MaterialTheme.typography.titleLarge)
-            Text(
-                "Sigue a ${pet.name} durante el paseo. El punto azul es tu mascota.",
-                style = MaterialTheme.typography.bodySmall,
-                color = sem.inkMuted
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Rastreo en vivo", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "Sigue a ${pet.name} caminando en tiempo real sobre su ruta.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = sem.inkMuted
+                    )
+                }
+                StatusBadge("En vivo", BadgeTone.LIVE)
+            }
             Spacer(Modifier.height(12.dp))
 
-            Box(
+            LiveWalkMapView(
+                route = route,
+                completedWaypointIdx = idx,
+                dogX = animX,
+                dogY = animY,
+                facingRight = facingRight,
+                petLabel = pet.name,
+                homeLabel = "CASA · ${pet.address.take(22)}",
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(sem.surfaceElevated)
-                    .border(1.dp, sem.line, RoundedCornerShape(14.dp))
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val sx = size.width / 100f
-                    val sy = size.height / 100f
-
-                    // Grid lines
-                    for (g in 10..90 step 10) {
-                        drawLine(
-                            color = sem.line.copy(alpha = 0.7f),
-                            start = Offset(g * sx, 0f),
-                            end = Offset(g * sx, size.height),
-                            strokeWidth = 1.dp.toPx()
-                        )
-                        drawLine(
-                            color = sem.line.copy(alpha = 0.7f),
-                            start = Offset(0f, g * sy),
-                            end = Offset(size.width, g * sy),
-                            strokeWidth = 1.dp.toPx()
-                        )
-                    }
-
-                    // Parks
-                    drawRoundRect(
-                        color = sem.okBg.copy(alpha = 0.9f),
-                        topLeft = Offset(6f * sx, 6f * sy),
-                        size = Size(24f * sx, 16f * sy),
-                        cornerRadius = CornerRadius(8.dp.toPx())
-                    )
-                    drawRoundRect(
-                        color = sem.okBg.copy(alpha = 0.9f),
-                        topLeft = Offset(68f * sx, 32f * sy),
-                        size = Size(26f * sx, 18f * sy),
-                        cornerRadius = CornerRadius(8.dp.toPx())
-                    )
-
-                    // Remaining dashed route
-                    if (idx < route.size - 1) {
-                        val remainPath = Path().apply {
-                            moveTo(route[idx].x * sx, route[idx].y * sy)
-                            for (i in (idx + 1) until route.size) {
-                                lineTo(route[i].x * sx, route[i].y * sy)
-                            }
-                        }
-                        drawPath(
-                            path = remainPath,
-                            color = sem.lineStrong,
-                            style = Stroke(
-                                width = 3.dp.toPx(),
-                                cap = StrokeCap.Round,
-                                join = StrokeJoin.Round,
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 12f), 0f)
-                            )
-                        )
-                    }
-
-                    // Completed solid route
-                    if (idx >= 1) {
-                        val donePath = Path().apply {
-                            moveTo(route[0].x * sx, route[0].y * sy)
-                            for (i in 1..idx) {
-                                lineTo(route[i].x * sx, route[i].y * sy)
-                            }
-                        }
-                        drawPath(
-                            path = donePath,
-                            color = primary,
-                            style = Stroke(
-                                width = 4.5.dp.toPx(),
-                                cap = StrokeCap.Round,
-                                join = StrokeJoin.Round
-                            )
-                        )
-                    }
-
-                    // Home marker
-                    drawCircle(
-                        color = surfaceColor,
-                        radius = 8.dp.toPx(),
-                        center = Offset(50f * sx, 86f * sy)
-                    )
-                    drawCircle(
-                        color = sem.sun,
-                        radius = 6.dp.toPx(),
-                        center = Offset(50f * sx, 86f * sy)
-                    )
-
-                    // Pulsing live marker
-                    val center = Offset(animX * sx, animY * sy)
-                    drawCircle(
-                        color = primary.copy(alpha = pulseAlpha),
-                        radius = (8.dp.toPx() * pulseR),
-                        center = center
-                    )
-                    drawCircle(
-                        color = surfaceColor,
-                        radius = 9.dp.toPx(),
-                        center = center
-                    )
-                    drawCircle(
-                        color = primary,
-                        radius = 6.5.dp.toPx(),
-                        center = center
-                    )
-                }
-
-                // Crisp Compose Text Labels for Parks & Home
-                Text(
-                    "PARQUE",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = sem.ok,
-                    modifier = Modifier.padding(start = 28.dp, top = 28.dp)
-                )
-                Surface(
-                    shape = RoundedCornerShape(99.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-                    border = BorderStroke(1.dp, sem.line),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 12.dp)
-                ) {
-                    Text(
-                        "CASA · ${pet.address.take(22)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = sem.inkMuted,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-            }
+            )
 
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -927,27 +868,77 @@ fun TrackingScreen(
 
             Spacer(Modifier.height(14.dp))
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = sem.surfaceElevated,
                 border = BorderStroke(1.dp, sem.line)
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    SmartAvatar(src = walker?.photo ?: "", fallbackName = walker?.name ?: "P", size = 40.dp)
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(walker?.name ?: "Paseador asignado", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "${walker?.phone ?: ""} · en camino con ${pet.name}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = sem.inkMuted
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SmartAvatar(src = walker?.photo ?: "", fallbackName = walker?.name ?: "P", size = 42.dp)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(walker?.name ?: "Paseador asignado", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "${walker?.phone ?: ""} · en camino con ${pet.name}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = sem.inkMuted
+                            )
+                        }
+                        StatusBadge("GPS activo", BadgeTone.OK)
+                    }
+                    if (walker != null) {
+                        WalkerTrustBadges(
+                            policeVerified = walker.policeVerified,
+                            canineFirstAidCertified = walker.canineFirstAidCertified,
+                            compact = true
                         )
                     }
-                    StatusBadge("En vivo", BadgeTone.LIVE)
+                    val lastMsg = data.chatMessages.lastOrNull()
+                    if (lastMsg != null) {
+                        Surface(
+                            onClick = onOpenChat,
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, sem.line),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("tracking_chat_preview")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.Chat,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "${if (lastMsg.sender == "walker") walkerFirstName else "Tú"}: ${lastMsg.text}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = PaseaFormat.timeHm(lastMsg.atMs),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = sem.inkMuted
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -955,24 +946,38 @@ fun TrackingScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(
                     onClick = { onFinishWalk(active.id) },
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(vertical = 13.dp, horizontal = 14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = sem.sun,
                         contentColor = sem.sunInk
                     ),
                     modifier = Modifier.weight(1f).testTag("tracking_finish_button")
                 ) {
-                    Text("Finalizar paseo")
+                    Text("Finalizar paseo", style = MaterialTheme.typography.labelLarge)
                 }
                 OutlinedButton(
                     onClick = onOpenChat,
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(vertical = 13.dp, horizontal = 14.dp),
                     modifier = Modifier.weight(1f).testTag("tracking_chat_button")
                 ) {
-                    Text("Chat con $walkerFirstName")
+                    Icon(Icons.AutoMirrored.Rounded.Chat, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = if (data.chatMessages.isNotEmpty()) {
+                            "Chat en vivo (${data.chatMessages.size})"
+                        } else {
+                            "Chat con $walkerFirstName"
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
     } else if (next != null) {
-        val walker = data.employees.firstOrNull { it.id == next.walkerId }
+        val walker = data.employees.firstOrNull { it.id == next.walkerId } ?: data.assignedWalkerFor(pet)
         PaseaCard(modifier = modifier) {
             Text("Rastreo en vivo", style = MaterialTheme.typography.titleLarge)
             Text(
@@ -982,36 +987,50 @@ fun TrackingScreen(
             )
             Spacer(Modifier.height(14.dp))
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = sem.surfaceElevated,
                 border = BorderStroke(1.dp, sem.line)
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    DateBadgeBox(next.date)
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "${PaseaFormat.fmtLong(next.date)} · ${PaseaCatalog.slotLabel(next.slot)}",
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Text(
-                            "Paseador: ${walker?.name ?: "por asignar"}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = sem.inkMuted
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        DateBadgeBox(next.date)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "${PaseaFormat.fmtLong(next.date)} · ${PaseaCatalog.slotLabel(next.slot)}",
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                "Paseador: ${walker?.name ?: "por asignar"}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = sem.inkMuted
+                            )
+                        }
+                        StatusBadge("Programado", BadgeTone.NEUTRAL)
+                    }
+                    if (walker != null) {
+                        WalkerTrustBadges(
+                            policeVerified = walker.policeVerified,
+                            canineFirstAidCertified = walker.canineFirstAidCertified,
+                            compact = true
                         )
                     }
-                    StatusBadge("Programado", BadgeTone.NEUTRAL)
                 }
             }
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(
                     onClick = { onStartWalk(next) },
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(vertical = 13.dp, horizontal = 14.dp),
                     modifier = Modifier.weight(1f).testTag("tracking_simulate_button")
                 ) {
                     Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(18.dp))
@@ -1020,6 +1039,8 @@ fun TrackingScreen(
                 }
                 OutlinedButton(
                     onClick = { onNavigateTab(ClientTab.PASEOS) },
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(vertical = 13.dp, horizontal = 14.dp),
                     modifier = Modifier.testTag("tracking_schedule_other_button")
                 ) {
                     Text("Agendar otro")
@@ -1044,8 +1065,413 @@ fun TrackingScreen(
             Spacer(Modifier.height(14.dp))
             Button(
                 onClick = { onNavigateTab(ClientTab.PASEOS) },
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(vertical = 13.dp, horizontal = 18.dp),
                 modifier = Modifier.testTag("tracking_schedule_first_button")
             ) { Text("Agendar un paseo") }
         }
+    }
+}
+
+@Composable
+fun LiveWalkMapView(
+    route: List<TrackPoint>,
+    completedWaypointIdx: Int,
+    dogX: Float,
+    dogY: Float,
+    facingRight: Boolean,
+    petLabel: String,
+    homeLabel: String,
+    modifier: Modifier = Modifier
+) {
+    val sem = LocalPaseaColors.current
+    val primary = MaterialTheme.colorScheme.primary
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val textMeasurer = rememberTextMeasurer()
+
+    val inf = rememberInfiniteTransition(label = "live_walk_map")
+    val pulseR by inf.animateFloat(
+        initialValue = 0.9f,
+        targetValue = 2.0f,
+        animationSpec = infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Restart),
+        label = "beacon_pulse_r"
+    )
+    val pulseAlpha by inf.animateFloat(
+        initialValue = 0.42f,
+        targetValue = 0f,
+        animationSpec = infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Restart),
+        label = "beacon_pulse_alpha"
+    )
+    val walkPhase by inf.animateFloat(
+        initialValue = 0f,
+        targetValue = (2.0 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(640, easing = LinearEasing), RepeatMode.Restart),
+        label = "dog_walk_phase"
+    )
+
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(
+        fontSize = 10.sp,
+        fontWeight = FontWeight.Bold
+    )
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(sem.surfaceElevated)
+            .border(1.dp, sem.line, RoundedCornerShape(18.dp))
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val sx = size.width / 100f
+            val sy = size.height / 100f
+
+            // Subtle urban city blocks for modern cartographic depth
+            val blockColor = surfaceColor.copy(alpha = 0.58f)
+            val blocks = listOf(
+                Triple(4f, 4f, 28f to 22f),
+                Triple(36f, 6f, 26f to 18f),
+                Triple(66f, 4f, 30f to 22f),
+                Triple(6f, 32f, 20f to 26f),
+                Triple(34f, 30f, 28f to 24f),
+                Triple(66f, 30f, 30f to 26f),
+                Triple(6f, 64f, 26f to 26f),
+                Triple(38f, 62f, 24f to 28f),
+                Triple(68f, 62f, 26f to 26f)
+            )
+            blocks.forEach { (bx, by, bSize) ->
+                drawRoundRect(
+                    color = blockColor,
+                    topLeft = Offset(bx * sx, by * sy),
+                    size = Size(bSize.first * sx, bSize.second * sy),
+                    cornerRadius = CornerRadius(10.dp.toPx())
+                )
+            }
+
+            // Avenues & street grid
+            for (g in listOf(31f, 60f)) {
+                drawLine(
+                    color = surfaceColor.copy(alpha = 0.88f),
+                    start = Offset(g * sx, 0f),
+                    end = Offset(g * sx, size.height),
+                    strokeWidth = 3.5.dp.toPx()
+                )
+                drawLine(
+                    color = surfaceColor.copy(alpha = 0.88f),
+                    start = Offset(0f, g * sy),
+                    end = Offset(size.width, g * sy),
+                    strokeWidth = 3.5.dp.toPx()
+                )
+            }
+
+            // Stylized green parks with soft tree circles
+            drawRoundRect(
+                color = sem.okBg.copy(alpha = 0.92f),
+                topLeft = Offset(6f * sx, 6f * sy),
+                size = Size(25f * sx, 17f * sy),
+                cornerRadius = CornerRadius(10.dp.toPx())
+            )
+            drawRoundRect(
+                color = sem.okBg.copy(alpha = 0.92f),
+                topLeft = Offset(67f * sx, 31f * sy),
+                size = Size(27f * sx, 20f * sy),
+                cornerRadius = CornerRadius(10.dp.toPx())
+            )
+            val treeColor = sem.ok.copy(alpha = 0.16f)
+            listOf(
+                Offset(11f * sx, 11f * sy),
+                Offset(26f * sx, 18f * sy),
+                Offset(73f * sx, 36f * sy),
+                Offset(88f * sx, 46f * sy)
+            ).forEach { tc ->
+                drawCircle(color = treeColor, radius = 6.dp.toPx(), center = tc)
+            }
+
+            val safeIdx = completedWaypointIdx.coerceIn(0, (route.size - 1).coerceAtLeast(0))
+            val dogCenter = Offset(dogX * sx, dogY * sy)
+
+            // Remaining dashed route ahead of the live dog position
+            if (safeIdx < route.size - 1) {
+                val remainPath = Path().apply {
+                    moveTo(dogCenter.x, dogCenter.y)
+                    for (i in (safeIdx + 1) until route.size) {
+                        lineTo(route[i].x * sx, route[i].y * sy)
+                    }
+                }
+                drawPath(
+                    path = remainPath,
+                    color = sem.lineStrong,
+                    style = Stroke(
+                        width = 3.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 12f), 0f)
+                    )
+                )
+            }
+
+            // Completed glowing route trail ending smoothly right beneath the dog
+            if (route.isNotEmpty()) {
+                val donePath = Path().apply {
+                    moveTo(route[0].x * sx, route[0].y * sy)
+                    for (i in 1..safeIdx) {
+                        lineTo(route[i].x * sx, route[i].y * sy)
+                    }
+                    lineTo(dogCenter.x, dogCenter.y)
+                }
+                drawPath(
+                    path = donePath,
+                    color = primary.copy(alpha = 0.22f),
+                    style = Stroke(
+                        width = 10.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round
+                    )
+                )
+                drawPath(
+                    path = donePath,
+                    color = primary,
+                    style = Stroke(
+                        width = 4.5.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round
+                    )
+                )
+            }
+
+            // Home marker
+            val homeCenter = route.firstOrNull()?.let { Offset(it.x * sx, it.y * sy) }
+                ?: Offset(50f * sx, 86f * sy)
+            drawCircle(color = surfaceColor, radius = 8.5.dp.toPx(), center = homeCenter)
+            drawCircle(color = sem.sun, radius = 6.dp.toPx(), center = homeCenter)
+
+            // Animated walking-dog vector marker
+            drawWalkingDogMarker(
+                center = dogCenter,
+                walkPhase = walkPhase,
+                pulseScale = pulseR,
+                pulseAlpha = pulseAlpha,
+                facingRight = facingRight,
+                primary = primary,
+                collarColor = sem.sun,
+                surfaceColor = surfaceColor
+            )
+
+            // Crisp floating pet tag right above the beacon
+            val tagLayout = textMeasurer.measure(
+                text = petLabel,
+                style = labelStyle.copy(color = Color.White)
+            )
+            val padX = 7.dp.toPx()
+            val padY = 3.dp.toPx()
+            val tagW = tagLayout.size.width + padX * 2
+            val tagH = tagLayout.size.height + padY * 2
+            val tagX = (dogCenter.x - tagW / 2f).coerceIn(6.dp.toPx(), size.width - tagW - 6.dp.toPx())
+            val tagY = (dogCenter.y - 25.dp.toPx() - tagH).coerceAtLeast(6.dp.toPx())
+            drawRoundRect(
+                color = primary,
+                topLeft = Offset(tagX, tagY),
+                size = Size(tagW, tagH),
+                cornerRadius = CornerRadius(99.dp.toPx())
+            )
+            drawText(
+                textLayoutResult = tagLayout,
+                topLeft = Offset(tagX + padX, tagY + padY)
+            )
+        }
+
+        Surface(
+            shape = RoundedCornerShape(99.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
+            border = BorderStroke(1.dp, sem.ok.copy(alpha = 0.35f)),
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(10.dp)
+        ) {
+            Text(
+                "PARQUE",
+                style = MaterialTheme.typography.labelSmall,
+                color = sem.ok,
+                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+            )
+        }
+
+        Surface(
+            shape = RoundedCornerShape(99.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+            border = BorderStroke(1.dp, sem.line),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 10.dp)
+        ) {
+            Text(
+                homeLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = sem.inkMuted,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawWalkingDogMarker(
+    center: Offset,
+    walkPhase: Float,
+    pulseScale: Float,
+    pulseAlpha: Float,
+    facingRight: Boolean,
+    primary: Color,
+    collarColor: Color,
+    surfaceColor: Color
+) {
+    val beaconRadius = 18.5.dp.toPx()
+
+    // Expanding live GPS pulse halo
+    drawCircle(
+        color = primary.copy(alpha = pulseAlpha),
+        radius = beaconRadius * pulseScale,
+        center = center
+    )
+
+    // Soft ambient shadow beneath beacon
+    drawCircle(
+        color = Color.Black.copy(alpha = 0.14f),
+        radius = beaconRadius + 1.5.dp.toPx(),
+        center = Offset(center.x, center.y + 2.dp.toPx())
+    )
+
+    // Crisp circular GPS marker card + border ring
+    drawCircle(
+        color = surfaceColor,
+        radius = beaconRadius,
+        center = center
+    )
+    drawCircle(
+        color = primary,
+        radius = beaconRadius,
+        center = center,
+        style = Stroke(width = 2.4.dp.toPx())
+    )
+
+    // Walking gait kinematics
+    val stride = sin(walkPhase)
+    val oppStride = -stride
+    val bounceY = -abs(cos(walkPhase)) * 0.08f
+    val tailWag = sin(walkPhase * 2f) * 0.22f
+    val s = 11.2.dp.toPx()
+
+    withTransform({
+        translate(left = center.x, top = center.y + bounceY * s)
+        if (!facingRight) {
+            scale(scaleX = -1f, scaleY = 1f, pivot = Offset.Zero)
+        }
+    }) {
+        val farColor = primary.copy(alpha = 0.65f)
+        val legStroke = 0.16f * s
+
+        // Far-side legs (depth layer)
+        drawLine(
+            color = farColor,
+            start = Offset(-0.34f * s, 0.18f * s),
+            end = Offset(-0.34f * s + oppStride * 0.26f * s, 0.60f * s - max(0f, oppStride) * 0.11f * s),
+            strokeWidth = legStroke,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = farColor,
+            start = Offset(0.24f * s, 0.18f * s),
+            end = Offset(0.24f * s + stride * 0.26f * s, 0.60f * s - max(0f, stride) * 0.11f * s),
+            strokeWidth = legStroke,
+            cap = StrokeCap.Round
+        )
+
+        // Wagging curved tail
+        val tailPath = Path().apply {
+            moveTo(-0.50f * s, -0.02f * s)
+            quadraticTo(
+                -0.78f * s,
+                (-0.16f + tailWag * 0.4f) * s,
+                -0.80f * s,
+                (-0.38f + tailWag) * s
+            )
+        }
+        drawPath(
+            path = tailPath,
+            color = primary,
+            style = Stroke(width = 0.14f * s, cap = StrokeCap.Round)
+        )
+
+        // Sculpted dog torso
+        drawRoundRect(
+            color = primary,
+            topLeft = Offset(-0.54f * s, -0.14f * s),
+            size = Size(0.92f * s, 0.42f * s),
+            cornerRadius = CornerRadius(0.21f * s, 0.21f * s)
+        )
+
+        // Neck & head
+        drawLine(
+            color = primary,
+            start = Offset(0.26f * s, 0.02f * s),
+            end = Offset(0.42f * s, -0.28f * s),
+            strokeWidth = 0.28f * s,
+            cap = StrokeCap.Round
+        )
+        drawCircle(
+            color = primary,
+            radius = 0.25f * s,
+            center = Offset(0.44f * s, -0.30f * s)
+        )
+
+        // Snout + nose tip
+        drawLine(
+            color = primary,
+            start = Offset(0.50f * s, -0.25f * s),
+            end = Offset(0.76f * s, -0.22f * s),
+            strokeWidth = 0.20f * s,
+            cap = StrokeCap.Round
+        )
+        drawCircle(
+            color = surfaceColor,
+            radius = 0.045f * s,
+            center = Offset(0.52f * s, -0.35f * s)
+        )
+
+        // Ear
+        val earPath = Path().apply {
+            moveTo(0.30f * s, -0.44f * s)
+            quadraticTo(0.16f * s, -0.32f * s, 0.24f * s, -0.12f * s)
+            quadraticTo(0.34f * s, -0.22f * s, 0.38f * s, -0.38f * s)
+            close()
+        }
+        drawPath(path = earPath, color = farColor)
+
+        // Amber GPS safety collar + tag
+        drawLine(
+            color = collarColor,
+            start = Offset(0.26f * s, -0.12f * s),
+            end = Offset(0.52f * s, -0.02f * s),
+            strokeWidth = 0.10f * s,
+            cap = StrokeCap.Round
+        )
+        drawCircle(
+            color = collarColor,
+            radius = 0.075f * s,
+            center = Offset(0.53f * s, 0.03f * s)
+        )
+
+        // Near-side legs (foreground layer)
+        drawLine(
+            color = primary,
+            start = Offset(-0.40f * s, 0.18f * s),
+            end = Offset(-0.40f * s + stride * 0.29f * s, 0.62f * s - max(0f, stride) * 0.12f * s),
+            strokeWidth = legStroke,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = primary,
+            start = Offset(0.20f * s, 0.18f * s),
+            end = Offset(0.20f * s + oppStride * 0.29f * s, 0.62f * s - max(0f, oppStride) * 0.12f * s),
+            strokeWidth = legStroke,
+            cap = StrokeCap.Round
+        )
     }
 }

@@ -37,7 +37,8 @@ service cloud.firestore {
           'userId', 'theme', 'cycle', 'brandName', 'whatsapp', 'adminPin', 'seeded', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'userId', 'theme', 'plan', 'cycle', 'startedAt', 'brandName', 'whatsapp', 'adminPin', 'seeded', 'createdAt', 'updatedAt'
+          'userId', 'theme', 'plan', 'cycle', 'startedAt', 'brandName', 'whatsapp', 'adminPin', 'seeded',
+          'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt'
         ])
         && data.userId == userId
         && data.theme in ['auto', 'light', 'dark']
@@ -48,6 +49,9 @@ service cloud.firestore {
         && data.whatsapp is string && data.whatsapp.size() >= 1 && data.whatsapp.size() <= 20
         && data.adminPin is string && data.adminPin.size() >= 4 && data.adminPin.size() <= 6
         && data.seeded is bool
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 80))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 100))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 300))
         && isValidTimestamp(data.createdAt)
         && isValidTimestamp(data.updatedAt);
     }
@@ -81,7 +85,8 @@ service cloud.firestore {
     function isValidEmployee(data, userId) {
       return data.keys().hasAll(['userId', 'name', 'zones', 'status', 'rating', 'walksDone', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
-          'userId', 'name', 'phone', 'photo', 'city', 'zones', 'status', 'rating', 'walksDone', 'notes', 'createdAt', 'updatedAt'
+          'userId', 'name', 'phone', 'photo', 'city', 'zones', 'status', 'rating', 'walksDone', 'notes',
+          'policeVerified', 'canineFirstAidCertified', 'createdAt', 'updatedAt'
         ])
         && data.userId == userId
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 40
@@ -93,6 +98,8 @@ service cloud.firestore {
         && data.rating is number && data.rating >= 0 && data.rating <= 5
         && data.walksDone is int && data.walksDone >= 0
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 200))
+        && (!('policeVerified' in data) || data.policeVerified is bool)
+        && (!('canineFirstAidCertified' in data) || data.canineFirstAidCertified is bool)
         && isValidTimestamp(data.createdAt)
         && isValidTimestamp(data.updatedAt);
     }
@@ -149,7 +156,8 @@ service cloud.firestore {
         && incoming().userId == existing().userId
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'theme', 'plan', 'cycle', 'startedAt', 'brandName', 'whatsapp', 'adminPin', 'seeded', 'updatedAt'
+          'theme', 'plan', 'cycle', 'startedAt', 'brandName', 'whatsapp', 'adminPin', 'seeded',
+          'displayName', 'email', 'photoUrl', 'updatedAt'
         ]);
       allow delete: if isOwner(userId) && isValidId(userId);
 
@@ -177,7 +185,8 @@ service cloud.firestore {
           && incoming().userId == existing().userId
           && incoming().createdAt == existing().createdAt
           && incoming().diff(existing()).affectedKeys().hasOnly([
-            'name', 'phone', 'photo', 'city', 'zones', 'status', 'rating', 'walksDone', 'notes', 'updatedAt'
+            'name', 'phone', 'photo', 'city', 'zones', 'status', 'rating', 'walksDone', 'notes',
+            'policeVerified', 'canineFirstAidCertified', 'updatedAt'
           ]);
         allow delete: if isOwner(userId) && isValidId(employeeId);
       }

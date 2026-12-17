@@ -60,6 +60,7 @@ class PaseaCostaRepository(
                     )
                     trySend(Result.failure(RuntimeException(msg, err)))
                 }
+                close()
                 return@addSnapshotListener
             }
             val ws = if (snap != null && snap.exists()) {
@@ -95,6 +96,7 @@ class PaseaCostaRepository(
                     )
                     trySend(Result.failure(RuntimeException(msg, err)))
                 }
+                close()
                 return@addSnapshotListener
             }
             val list = snap?.documents?.mapNotNull { doc ->
@@ -128,6 +130,7 @@ class PaseaCostaRepository(
                     )
                     trySend(Result.failure(RuntimeException(msg, err)))
                 }
+                close()
                 return@addSnapshotListener
             }
             val list = snap?.documents?.mapNotNull { doc ->
@@ -161,6 +164,7 @@ class PaseaCostaRepository(
                     )
                     trySend(Result.failure(RuntimeException(msg, err)))
                 }
+                close()
                 return@addSnapshotListener
             }
             val list = snap?.documents?.mapNotNull { doc ->
@@ -197,6 +201,7 @@ class PaseaCostaRepository(
                         )
                         trySend(Result.failure(RuntimeException(msg, err)))
                     }
+                    close()
                     return@addSnapshotListener
                 }
                 val list = snap?.documents?.mapNotNull { doc ->
@@ -233,6 +238,7 @@ class PaseaCostaRepository(
                         )
                         trySend(Result.failure(RuntimeException(msg, err)))
                     }
+                    close()
                     return@addSnapshotListener
                 }
                 val list = snap?.documents?.mapNotNull { doc ->
@@ -260,10 +266,32 @@ class PaseaCostaRepository(
 
     suspend fun ensureSeeded(): Result<Unit> = safeCall(OperationType.WRITE, "users/${auth.currentUser?.uid}") {
         val uid = requireUid()
+        val currentUser = auth.currentUser
+        val authDisplayName = currentUser?.displayName?.trim().orEmpty().take(80)
+        val authEmail = currentUser?.email?.trim().orEmpty().take(100)
+        val authPhotoUrl = currentUser?.photoUrl?.toString()?.trim().orEmpty().take(300)
+
         val wsSnap = userDoc(uid).get().awaitResult()
         val existingEmployees = employeesCol(uid).limit(1).get().awaitResult()
         val alreadySeeded = wsSnap.exists() && (wsSnap.getBoolean("seeded") == true) && !existingEmployees.isEmpty
-        if (alreadySeeded) return@safeCall
+
+        if (alreadySeeded) {
+            val profileUpdates = mutableMapOf<String, Any>()
+            if (authDisplayName.isNotEmpty() && wsSnap.getString("displayName") != authDisplayName) {
+                profileUpdates["displayName"] = authDisplayName
+            }
+            if (authEmail.isNotEmpty() && wsSnap.getString("email") != authEmail) {
+                profileUpdates["email"] = authEmail
+            }
+            if (authPhotoUrl.isNotEmpty() && wsSnap.getString("photoUrl") != authPhotoUrl) {
+                profileUpdates["photoUrl"] = authPhotoUrl
+            }
+            if (profileUpdates.isNotEmpty()) {
+                profileUpdates["updatedAt"] = FieldValue.serverTimestamp()
+                userDoc(uid).update(profileUpdates).awaitResult()
+            }
+            return@safeCall
+        }
 
         val now = System.currentTimeMillis()
         val dayMs = 86_400_000L
@@ -273,7 +301,7 @@ class PaseaCostaRepository(
         if (!wsSnap.exists()) {
             val wsData = mapOf(
                 "userId" to uid,
-                "theme" to "auto",
+                "theme" to "light",
                 "plan" to null,
                 "cycle" to 1L,
                 "startedAt" to null,
@@ -281,15 +309,22 @@ class PaseaCostaRepository(
                 "whatsapp" to "573000000000",
                 "adminPin" to PaseaCatalog.DEFAULT_PIN,
                 "seeded" to true,
+                "displayName" to authDisplayName,
+                "email" to authEmail,
+                "photoUrl" to authPhotoUrl,
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
             batch.set(userDoc(uid), wsData)
         } else {
-            batch.update(
-                userDoc(uid),
-                mapOf("seeded" to true, "updatedAt" to FieldValue.serverTimestamp())
+            val updates = mutableMapOf<String, Any>(
+                "seeded" to true,
+                "updatedAt" to FieldValue.serverTimestamp()
             )
+            if (authDisplayName.isNotEmpty()) updates["displayName"] = authDisplayName
+            if (authEmail.isNotEmpty()) updates["email"] = authEmail
+            if (authPhotoUrl.isNotEmpty()) updates["photoUrl"] = authPhotoUrl
+            batch.update(userDoc(uid), updates)
         }
 
         if (existingEmployees.isEmpty) {
@@ -305,6 +340,8 @@ class PaseaCostaRepository(
                     "rating" to 4.9,
                     "walksDone" to 156L,
                     "notes" to "",
+                    "policeVerified" to true,
+                    "canineFirstAidCertified" to true,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 ),
@@ -319,6 +356,8 @@ class PaseaCostaRepository(
                     "rating" to 4.8,
                     "walksDone" to 98L,
                     "notes" to "",
+                    "policeVerified" to true,
+                    "canineFirstAidCertified" to true,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 ),
@@ -333,6 +372,8 @@ class PaseaCostaRepository(
                     "rating" to 4.7,
                     "walksDone" to 74L,
                     "notes" to "",
+                    "policeVerified" to true,
+                    "canineFirstAidCertified" to true,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 ),
@@ -347,6 +388,8 @@ class PaseaCostaRepository(
                     "rating" to 4.6,
                     "walksDone" to 43L,
                     "notes" to "",
+                    "policeVerified" to true,
+                    "canineFirstAidCertified" to true,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -607,6 +650,8 @@ class PaseaCostaRepository(
                     "rating" to employee.rating.coerceIn(0.0, 5.0),
                     "walksDone" to employee.walksDone.coerceAtLeast(0L),
                     "notes" to employee.notes.take(200),
+                    "policeVerified" to employee.policeVerified,
+                    "canineFirstAidCertified" to employee.canineFirstAidCertified,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -622,6 +667,8 @@ class PaseaCostaRepository(
                     "rating" to employee.rating.coerceIn(0.0, 5.0),
                     "walksDone" to employee.walksDone.coerceAtLeast(0L),
                     "notes" to employee.notes.take(200),
+                    "policeVerified" to employee.policeVerified,
+                    "canineFirstAidCertified" to employee.canineFirstAidCertified,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
                 ref.update(updates).awaitResult()
@@ -639,6 +686,22 @@ class PaseaCostaRepository(
             Unit
         }
 
+    suspend fun deletePet(petId: String): Result<Unit> =
+        safeCall(OperationType.DELETE, "users/${auth.currentUser?.uid}/pets/$petId") {
+            val uid = requireUid()
+            require(petId.isNotBlank()) { "El identificador de la mascota no puede estar vacío." }
+            petsCol(uid).document(petId).delete().awaitResult()
+            Unit
+        }
+
+    suspend fun deleteEmployee(empId: String): Result<Unit> =
+        safeCall(OperationType.DELETE, "users/${auth.currentUser?.uid}/employees/$empId") {
+            val uid = requireUid()
+            require(empId.isNotBlank()) { "El identificador del empleado no puede estar vacío." }
+            employeesCol(uid).document(empId).delete().awaitResult()
+            Unit
+        }
+
     suspend fun createWalksBatch(walksToCreate: List<Walk>): Result<Int> =
         safeCall(OperationType.CREATE, "users/${auth.currentUser?.uid}/walks") {
             val uid = requireUid()
@@ -648,10 +711,10 @@ class PaseaCostaRepository(
                 val docId = w.id.ifBlank { "w_${UUID.randomUUID().toString().take(8)}" }
                 val data = mapOf(
                     "userId" to uid,
-                    "petId" to w.petId,
-                    "date" to w.date,
+                    "petId" to w.petId.take(60),
+                    "date" to w.date.take(10),
                     "slot" to w.slot,
-                    "walkerId" to w.walkerId,
+                    "walkerId" to w.walkerId?.takeIf { it.isNotBlank() }?.take(60),
                     "status" to w.status,
                     "photos" to emptyList<Map<String, Any>>(),
                     "notes" to w.notes.take(300),
@@ -667,6 +730,54 @@ class PaseaCostaRepository(
             }
             batch.commit().awaitResult()
             walksToCreate.size
+        }
+
+    suspend fun saveAdminWalk(walkId: String?, walk: Walk): Result<String> =
+        safeCall(OperationType.WRITE, "users/${auth.currentUser?.uid}/walks") {
+            val uid = requireUid()
+            val docId = walkId?.takeIf { it.isNotBlank() } ?: "w_${UUID.randomUUID().toString().take(8)}"
+            val ref = walksCol(uid).document(docId)
+            val cleanWalkerId = walk.walkerId?.takeIf { it.isNotBlank() }?.take(60)
+            if (walkId.isNullOrBlank()) {
+                val data = mapOf(
+                    "userId" to uid,
+                    "petId" to walk.petId.take(60),
+                    "date" to walk.date.take(10),
+                    "slot" to walk.slot,
+                    "walkerId" to cleanWalkerId,
+                    "status" to walk.status,
+                    "photos" to emptyList<Map<String, Any>>(),
+                    "notes" to walk.notes.take(300),
+                    "rating" to 0L,
+                    "trackIdx" to 0L,
+                    "distance" to 0.0,
+                    "startedAtMs" to null,
+                    "finishedAtMs" to null,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                ref.set(data).awaitResult()
+            } else {
+                val updates = mapOf(
+                    "petId" to walk.petId.take(60),
+                    "date" to walk.date.take(10),
+                    "slot" to walk.slot,
+                    "walkerId" to cleanWalkerId,
+                    "status" to walk.status,
+                    "notes" to walk.notes.take(300),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                ref.update(updates).awaitResult()
+            }
+            docId
+        }
+
+    suspend fun deleteWalk(walkId: String): Result<Unit> =
+        safeCall(OperationType.DELETE, "users/${auth.currentUser?.uid}/walks/$walkId") {
+            val uid = requireUid()
+            require(walkId.isNotBlank()) { "El identificador del paseo no puede estar vacío." }
+            walksCol(uid).document(walkId).delete().awaitResult()
+            Unit
         }
 
     suspend fun updateWalkFields(walkId: String, fields: Map<String, Any?>): Result<Unit> =
@@ -738,11 +849,15 @@ class PaseaCostaRepository(
                 chunk.forEach { batch.delete(it) }
                 batch.commit().awaitResult()
             }
+            val currentUser = auth.currentUser
+            val authDisplayName = currentUser?.displayName?.trim().orEmpty().take(80)
+            val authEmail = currentUser?.email?.trim().orEmpty().take(100)
+            val authPhotoUrl = currentUser?.photoUrl?.toString()?.trim().orEmpty().take(300)
             val wsSnap = userDoc(uid).get().awaitResult()
             if (wsSnap.exists()) {
                 userDoc(uid).update(
                     mapOf(
-                        "theme" to "auto",
+                        "theme" to "light",
                         "plan" to null,
                         "cycle" to 1L,
                         "startedAt" to null,
@@ -750,6 +865,9 @@ class PaseaCostaRepository(
                         "whatsapp" to "573000000000",
                         "adminPin" to PaseaCatalog.DEFAULT_PIN,
                         "seeded" to false,
+                        "displayName" to authDisplayName,
+                        "email" to authEmail,
+                        "photoUrl" to authPhotoUrl,
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 ).awaitResult()
@@ -757,7 +875,7 @@ class PaseaCostaRepository(
                 userDoc(uid).set(
                     mapOf(
                         "userId" to uid,
-                        "theme" to "auto",
+                        "theme" to "light",
                         "plan" to null,
                         "cycle" to 1L,
                         "startedAt" to null,
@@ -765,6 +883,9 @@ class PaseaCostaRepository(
                         "whatsapp" to "573000000000",
                         "adminPin" to PaseaCatalog.DEFAULT_PIN,
                         "seeded" to false,
+                        "displayName" to authDisplayName,
+                        "email" to authEmail,
+                        "photoUrl" to authPhotoUrl,
                         "createdAt" to FieldValue.serverTimestamp(),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )

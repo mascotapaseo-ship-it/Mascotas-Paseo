@@ -45,6 +45,21 @@ data class PaseaData(
 ) {
     val myPet: Pet? get() = pets.firstOrNull { it.mine }
     val unreadCount: Int get() = notifications.count { !it.read }
+    val activeClientWalk: Walk?
+        get() = myPet?.let { pet -> walks.firstOrNull { it.petId == pet.id && it.status == "active" } }
+
+    fun assignedWalkerFor(pet: Pet?): Employee? {
+        if (pet == null) return null
+        val today = PaseaFormat.todayYmd()
+        val activeWalkerId = walks.firstOrNull { it.petId == pet.id && it.status == "active" }?.walkerId
+        val nextWalkerId = walks
+            .filter { it.petId == pet.id && it.status == "scheduled" && it.date >= today }
+            .sortedWith(compareBy<Walk> { it.date }.thenBy { it.slot })
+            .firstOrNull()
+            ?.walkerId
+        val targetId = activeWalkerId ?: nextWalkerId ?: PaseaFormat.autoAssignWalkerId(pet, employees)
+        return employees.firstOrNull { it.id == targetId }
+    }
 }
 
 sealed interface WorkspaceUiState {
@@ -60,6 +75,8 @@ data class NavigationAndModalState(
     val isEditingMyPet: Boolean = false,
     val showNotifsSheet: Boolean = false,
     val showChatSheet: Boolean = false,
+    val chatAsWalker: Boolean = false,
+    val chatWalkId: String? = null,
     val showPinDialog: Boolean = false,
     val pinError: String? = null,
     val lightboxPhoto: String? = null,
@@ -68,6 +85,9 @@ data class NavigationAndModalState(
     val editingClientPet: Pet? = null,
     val showEmployeeFormModal: Boolean = false,
     val editingEmployee: Employee? = null,
+    val showWalkFormModal: Boolean = false,
+    val editingWalk: Walk? = null,
+    val prefillWalkPetId: String? = null,
     val clientSearch: String = "",
     val clientCityFilter: String = "",
     val walkStatusFilter: String = "",
@@ -254,7 +274,7 @@ class PaseaCostaViewModel(
     }
 
     fun submitAdminPin(pin: String) {
-        val expected = currentData()?.workspace?.adminPin ?: PaseaCatalog.DEFAULT_PIN
+        val expected = currentData()?.workspace?.adminPin?.takeIf { it.length >= 4 } ?: PaseaCatalog.DEFAULT_PIN
         if (pin.trim() == expected) {
             _ui.update {
                 it.copy(
@@ -268,6 +288,10 @@ class PaseaCostaViewModel(
         } else {
             _ui.update { it.copy(pinError = "Contraseña incorrecta") }
         }
+    }
+
+    fun exitAdminMode() {
+        _ui.update { it.copy(isAdminMode = false) }
     }
 
     fun navigateBack(): Boolean {
@@ -290,6 +314,9 @@ class PaseaCostaViewModel(
             }
             state.showEmployeeFormModal -> {
                 closeEmployeeForm(); true
+            }
+            state.showWalkFormModal -> {
+                closeWalkForm(); true
             }
             state.detailPetId != null -> {
                 _ui.update { it.copy(detailPetId = null) }; true
@@ -335,6 +362,25 @@ class PaseaCostaViewModel(
         }
     }
 
+    fun activatePlanFromPending(planId: String, cycle: Long) {
+        val data = currentData() ?: return
+        val plan = PaseaCatalog.getPlan(planId) ?: return
+        val validCycle = if (cycle == 3L) 3L else 1L
+        viewModelScope.launch {
+            repo.selectPlan(
+                planId = planId,
+                cycle = validCycle,
+                currentStartedAt = data.workspace.startedAt,
+                myPetId = data.myPet?.id
+            ).onSuccess {
+                repo.addNotification("Plan ${plan.name} activado")
+                showToast("Plan ${plan.name} activado")
+            }.onFailure {
+                showToast(it.message ?: "No se pudo activar el plan")
+            }
+        }
+    }
+
     fun setEditingMyPet(editing: Boolean) {
         _ui.update { it.copy(isEditingMyPet = editing) }
     }
@@ -353,6 +399,7 @@ class PaseaCostaViewModel(
         val data = currentData() ?: return
         val existing = data.myPet
         val city = PaseaCatalog.departmentOfZone(zone)
+        val syncedOwner = data.workspace.displayName.ifBlank { "Cliente" }
         val pet = (existing ?: Pet()).copy(
             userId = uid,
             mine = true,
@@ -360,7 +407,8 @@ class PaseaCostaViewModel(
             breed = breed.trim(),
             size = size.trim(),
             age = age.trim(),
-            ownerName = existing?.ownerName?.ifBlank { "Cliente" } ?: "Cliente",
+            ownerName = existing?.ownerName?.ifBlank { syncedOwner } ?: syncedOwner,
+            email = existing?.email?.ifBlank { data.workspace.email } ?: data.workspace.email,
             phone = phone.trim(),
             city = city,
             zone = zone.trim(),
@@ -577,19 +625,30 @@ class PaseaCostaViewModel(
         }
     }
 
-    fun openChat() {
+    fun openChat(asWalker: Boolean = false, targetWalk: Walk? = null) {
         val data = currentData() ?: return
-        val pet = data.myPet
-        if (pet == null) {
+        if (!asWalker && data.myPet == null) {
             showToast("Registra tu mascota primero")
             selectClientTab(ClientTab.MASCOTA)
             return
         }
-        _ui.update { it.copy(showChatSheet = true) }
+        val activeWalk = targetWalk ?: data.activeClientWalk
+        _ui.update {
+            it.copy(
+                showChatSheet = true,
+                chatAsWalker = asWalker,
+                chatWalkId = activeWalk?.id
+            )
+        }
         if (data.chatMessages.isEmpty()) {
-            val walkerId = PaseaFormat.autoAssignWalkerId(pet, data.employees)
-            val walker = data.employees.firstOrNull { it.id == walkerId }
-            val greeting = "Hola, soy ${walker?.name ?: "tu paseador"}, tu paseador asignado. ¿Alguna indicación para el paseo?"
+            val pet = activeWalk?.let { w -> data.pets.firstOrNull { it.id == w.petId } } ?: data.myPet
+            val walker = activeWalk?.walkerId?.let { wid -> data.employees.firstOrNull { it.id == wid } }
+                ?: data.assignedWalkerFor(pet)
+            val greeting = if (activeWalk?.status == "active" && pet != null) {
+                "¡Hola! Soy ${walker?.name ?: "tu paseador"}, ya estoy paseando a ${pet.name}. Escríbeme por aquí en tiempo real."
+            } else {
+                "Hola, soy ${walker?.name ?: "tu paseador"}, tu paseador asignado. ¿Alguna indicación para el paseo?"
+            }
             viewModelScope.launch {
                 repo.addChatMessage("walker", greeting)
             }
@@ -597,21 +656,56 @@ class PaseaCostaViewModel(
     }
 
     fun closeChat() {
-        _ui.update { it.copy(showChatSheet = false) }
+        _ui.update { it.copy(showChatSheet = false, chatAsWalker = false, chatWalkId = null) }
     }
 
     fun sendChatMessage(rawText: String) {
         val text = rawText.trim().take(200)
         if (text.isEmpty()) return
-        val count = currentData()?.chatMessages?.size ?: 0
+        val asWalker = _ui.value.chatAsWalker
+        val data = currentData()
+        val count = data?.chatMessages?.size ?: 0
         viewModelScope.launch {
-            repo.addChatMessage("me", text).onSuccess {
-                delay(1200L)
-                val reply = PaseaCatalog.WALKER_REPLIES[(count + 1) % PaseaCatalog.WALKER_REPLIES.size]
-                repo.addChatMessage("walker", reply)
-            }.onFailure {
-                showToast(it.message ?: "No se pudo enviar el mensaje")
+            if (asWalker) {
+                repo.addChatMessage("walker", text)
+                    .onFailure { showToast(it.message ?: "No se pudo enviar el mensaje") }
+            } else {
+                repo.addChatMessage("me", text).onSuccess {
+                    val activeWalk = data?.activeClientWalk
+                    if (activeWalk != null || !(_ui.value.isAdminMode)) {
+                        delay(1100L)
+                        val reply = contextualWalkerReply(text, activeWalk, data?.myPet, count)
+                        repo.addChatMessage("walker", reply)
+                    }
+                }.onFailure {
+                    showToast(it.message ?: "No se pudo enviar el mensaje")
+                }
             }
+        }
+    }
+
+    private fun contextualWalkerReply(
+        clientMsg: String,
+        activeWalk: Walk?,
+        pet: Pet?,
+        count: Int
+    ): String {
+        val q = clientMsg.lowercase()
+        val petName = pet?.name ?: "tu perro"
+        return when {
+            q.contains("agua") || q.contains("sed") ->
+                "Sí, $petName ya tomó agua fresca y va súper bien hidratado."
+            q.contains("foto") ->
+                "¡Claro! En un momento tomo una foto de $petName en el parque y la subo al reporte."
+            q.contains("cómo") || q.contains("como") || q.contains("va") ->
+                if (activeWalk != null) {
+                    "Vamos excelente con $petName, llevamos ${String.format(java.util.Locale("es", "CO"), "%.2f", activeWalk.distance)} km de recorrido tranquilo."
+                } else {
+                    "Todo listo para el próximo paseo de $petName, ahí estaré puntual."
+                }
+            q.contains("lleg") || q.contains("casa") || q.contains("bajando") ->
+                "¡Perfecto! Apenas terminemos la vuelta regreso con $petName a la dirección de recogida."
+            else -> PaseaCatalog.WALKER_REPLIES[(count + 1) % PaseaCatalog.WALKER_REPLIES.size]
         }
     }
 
@@ -682,6 +776,98 @@ class PaseaCostaViewModel(
         }
     }
 
+    fun deleteClient(pet: Pet) {
+        viewModelScope.launch {
+            repo.deletePet(pet.id).onSuccess {
+                _ui.update { it.copy(detailPetId = null, showClientFormModal = false, editingClientPet = null) }
+                repo.addNotification("Cliente eliminado: ${pet.ownerName} · ${pet.name}")
+                showToast("Cliente eliminado")
+            }.onFailure {
+                showToast(it.message ?: "No se pudo eliminar el cliente")
+            }
+        }
+    }
+
+    fun openWalkForm(walk: Walk? = null, petId: String? = null) {
+        _ui.update {
+            it.copy(
+                detailPetId = null,
+                editingWalk = walk,
+                prefillWalkPetId = walk?.petId ?: petId,
+                showWalkFormModal = true
+            )
+        }
+    }
+
+    fun closeWalkForm() {
+        _ui.update {
+            it.copy(
+                showWalkFormModal = false,
+                editingWalk = null,
+                prefillWalkPetId = null
+            )
+        }
+    }
+
+    fun saveAdminWalk(
+        existingWalk: Walk?,
+        petId: String,
+        walkerId: String?,
+        date: String,
+        slotId: String,
+        status: String,
+        notes: String
+    ) {
+        val cleanPetId = petId.trim()
+        if (cleanPetId.isEmpty()) {
+            showToast("Selecciona un cliente / mascota")
+            return
+        }
+        val cleanDate = date.trim().take(10)
+        if (cleanDate.length != 10) {
+            showToast("Fecha inválida (usa AAAA-MM-DD)")
+            return
+        }
+        val data = currentData()
+        val pet = data?.pets?.firstOrNull { it.id == cleanPetId }
+        val walker = data?.employees?.firstOrNull { it.id == walkerId }
+        val walk = Walk(
+            id = existingWalk?.id ?: "",
+            userId = uid,
+            petId = cleanPetId,
+            date = cleanDate,
+            slot = slotId,
+            walkerId = walkerId?.takeIf { it.isNotBlank() },
+            status = status,
+            notes = notes.trim().take(300)
+        )
+        viewModelScope.launch {
+            repo.saveAdminWalk(existingWalk?.id, walk).onSuccess {
+                closeWalkForm()
+                val msg = if (existingWalk == null) {
+                    "Paseo asignado: ${pet?.name ?: "Mascota"}" + (walker?.let { " → ${it.name}" } ?: "")
+                } else {
+                    "Ruta actualizada: ${pet?.name ?: "Mascota"}" + (walker?.let { " → ${it.name}" } ?: "")
+                }
+                repo.addNotification(msg)
+                showToast(if (existingWalk == null) "Paseo y paseador asignados" else "Paseo actualizado")
+            }.onFailure {
+                showToast(it.message ?: "Error al guardar el paseo")
+            }
+        }
+    }
+
+    fun deleteAdminWalk(walk: Walk) {
+        viewModelScope.launch {
+            repo.deleteWalk(walk.id).onSuccess {
+                closeWalkForm()
+                showToast("Paseo eliminado")
+            }.onFailure {
+                showToast(it.message ?: "No se pudo eliminar el paseo")
+            }
+        }
+    }
+
     fun openEmployeeForm(emp: Employee? = null) {
         _ui.update { it.copy(editingEmployee = emp, showEmployeeFormModal = true) }
     }
@@ -697,11 +883,16 @@ class PaseaCostaViewModel(
         city: String,
         rating: Double,
         zonesCsv: String,
-        photo: String
+        notes: String,
+        photo: String,
+        policeVerified: Boolean,
+        canineFirstAidCertified: Boolean
     ) {
         val parsedZones = zonesCsv.split(",")
             .map { it.trim() }
-            .filter { it.isNotEmpty() && PaseaCatalog.ALL_ZONES.contains(it) }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .take(40)
         val emp = Employee(
             id = existing?.id ?: "",
             userId = uid,
@@ -713,7 +904,9 @@ class PaseaCostaViewModel(
             status = existing?.status ?: "active",
             rating = rating.coerceIn(0.0, 5.0),
             walksDone = existing?.walksDone ?: 0L,
-            notes = existing?.notes ?: ""
+            notes = notes.trim().take(200),
+            policeVerified = policeVerified,
+            canineFirstAidCertified = canineFirstAidCertified
         )
         viewModelScope.launch {
             repo.saveEmployee(existing?.id, emp).onSuccess {
@@ -722,10 +915,22 @@ class PaseaCostaViewModel(
                     repo.addNotification("Nuevo empleado: ${emp.name}")
                     showToast("Empleado registrado")
                 } else {
-                    showToast("Empleado actualizado")
+                    showToast("Empleado y rutas actualizados")
                 }
             }.onFailure {
                 showToast(it.message ?: "Error al guardar empleado")
+            }
+        }
+    }
+
+    fun deleteEmployee(emp: Employee) {
+        viewModelScope.launch {
+            repo.deleteEmployee(emp.id).onSuccess {
+                closeEmployeeForm()
+                repo.addNotification("Empleado eliminado: ${emp.name}")
+                showToast("Empleado eliminado")
+            }.onFailure {
+                showToast(it.message ?: "No se pudo eliminar el empleado")
             }
         }
     }

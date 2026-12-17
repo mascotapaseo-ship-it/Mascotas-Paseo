@@ -3,9 +3,12 @@ package com.example.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,19 +26,31 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MedicalServices
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,8 +59,10 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,9 +76,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -73,6 +93,9 @@ import com.example.data.PaseaFormat
 import com.example.data.Pet
 import com.example.data.Walk
 import com.example.ui.theme.LocalPaseaColors
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,6 +109,7 @@ fun NotificationsSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp)
         ) {
@@ -175,7 +199,7 @@ fun PinAccessDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Ingresa la contraseña del panel (por defecto 2398).",
+                    "Solo para el administrador. Ingresa la contraseña para gestionar clientes, paseadores y rutas.",
                     style = MaterialTheme.typography.bodySmall,
                     color = sem.inkMuted
                 )
@@ -183,9 +207,15 @@ fun PinAccessDialog(
                     value = pin,
                     onValueChange = { if (it.length <= 6 && it.all { c -> c.isDigit() }) pin = it },
                     singleLine = true,
+                    isError = !errorText.isNullOrBlank(),
+                    shape = RoundedCornerShape(14.dp),
                     placeholder = { Text("••••", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
                     visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.NumberPassword,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { onSubmitPin(pin) }),
                     textStyle = MaterialTheme.typography.headlineSmall.copy(
                         textAlign = TextAlign.Center,
                         letterSpacing = 8.sp
@@ -207,6 +237,8 @@ fun PinAccessDialog(
         confirmButton = {
             Button(
                 onClick = { onSubmitPin(pin) },
+                enabled = pin.length >= 4,
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.testTag("admin_pin_submit")
             ) {
                 Text("Entrar")
@@ -226,11 +258,34 @@ fun WalkerChatSheet(
     walker: Employee?,
     messages: List<ChatMessage>,
     onSend: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    activeWalk: Walk? = null,
+    pet: Pet? = null,
+    isWalkerConsole: Boolean = false
 ) {
     val sem = LocalPaseaColors.current
     var draft by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
+    val isLiveWalk = activeWalk?.status == "active"
+
+    val quickReplies = remember(isWalkerConsole, pet?.name) {
+        val petLabel = pet?.name?.takeIf { it.isNotBlank() } ?: "tu perro"
+        if (isWalkerConsole) {
+            listOf(
+                "Ya recogí a $petLabel",
+                "Todo bien en el parque",
+                "Ya tomó agua",
+                "Vamos de regreso"
+            )
+        } else {
+            listOf(
+                "¿Cómo va el paseo?",
+                "¿Ya tomó agua?",
+                "¿Me envías una foto?",
+                "Ya voy llegando"
+            )
+        }
+    }
 
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
@@ -242,6 +297,7 @@ fun WalkerChatSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 18.dp)
         ) {
@@ -253,32 +309,113 @@ fun WalkerChatSheet(
                 SmartAvatar(
                     src = walker?.photo ?: "",
                     fallbackName = walker?.name ?: "P",
-                    size = 42.dp
+                    size = 44.dp
                 )
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Chat con tu paseador", style = MaterialTheme.typography.titleLarge)
                     Text(
-                        text = walker?.let { "${it.name} · responde en minutos" } ?: "Normalmente responde en minutos",
+                        text = if (isWalkerConsole) {
+                            "Consola de chat · ${pet?.name ?: "Cliente"}"
+                        } else {
+                            "Chat con tu paseador"
+                        },
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (isWalkerConsole) {
+                            "${walker?.name ?: "Paseador"} · Cliente: ${pet?.ownerName?.ifBlank { "Titular" } ?: "Titular"}"
+                        } else {
+                            walker?.let { "${it.name} · ${it.phone.ifBlank { "responde en minutos" }}" }
+                                ?: "Normalmente responde en minutos"
+                        },
                         style = MaterialTheme.typography.bodySmall,
-                        color = sem.inkMuted
+                        color = sem.inkMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                IconButton(onClick = onDismiss) {
+                if (isLiveWalk) {
+                    StatusBadge("En paseo · En vivo", BadgeTone.LIVE)
+                }
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.testTag("chat_close_button")
+                ) {
                     Icon(Icons.Rounded.Close, contentDescription = "Cerrar chat")
                 }
             }
+
+            if (activeWalk != null) {
+                Spacer(Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isLiveWalk) sem.okBg else sem.surfaceElevated,
+                    border = BorderStroke(
+                        1.dp,
+                        if (isLiveWalk) sem.ok.copy(alpha = 0.28f) else sem.line
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.DirectionsWalk,
+                            contentDescription = null,
+                            tint = if (isLiveWalk) sem.ok else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        val walkSummary = if (isLiveWalk) {
+                            "${pet?.name ?: "Tu perro"} · ${String.format(Locale("es", "CO"), "%.2f", activeWalk.distance)} km recorridos · Tiempo real"
+                        } else {
+                            "${pet?.name ?: "Tu perro"} · ${PaseaFormat.fmtLong(activeWalk.date)} · ${PaseaCatalog.slotLabel(activeWalk.slot)}"
+                        }
+                        Text(
+                            text = walkSummary,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (isLiveWalk) sem.ok else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            if (walker != null && !isWalkerConsole) {
+                Spacer(Modifier.height(8.dp))
+                WalkerTrustBadges(
+                    policeVerified = walker.policeVerified,
+                    canineFirstAidCertified = walker.canineFirstAidCertified,
+                    compact = true
+                )
+            }
+
             Spacer(Modifier.height(10.dp))
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(290.dp),
+                    .height(276.dp),
                 shape = RoundedCornerShape(14.dp),
                 color = sem.surfaceElevated,
                 border = BorderStroke(1.dp, sem.line)
             ) {
                 if (messages.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Inicia la conversación con tu paseador.", color = sem.inkMuted)
+                        Text(
+                            text = if (isWalkerConsole) {
+                                "Envía una actualización en tiempo real al cliente."
+                            } else {
+                                "Inicia la conversación con tu paseador."
+                            },
+                            color = sem.inkMuted,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(16.dp)
+                        )
                     }
                 } else {
                     LazyColumn(
@@ -289,23 +426,28 @@ fun WalkerChatSheet(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(messages, key = { it.id }) { msg ->
-                            val isMe = msg.sender == "me"
+                            val isOutgoing = if (isWalkerConsole) msg.sender == "walker" else msg.sender == "me"
+                            val senderLabel = when {
+                                msg.sender == "walker" -> walker?.name?.substringBefore(" ") ?: "Paseador"
+                                isWalkerConsole -> pet?.ownerName?.ifBlank { "Cliente" } ?: "Cliente"
+                                else -> "Tú"
+                            }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = if (isMe) Arrangement.End else Arrangement.Start
+                                horizontalArrangement = if (isOutgoing) Arrangement.End else Arrangement.Start
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(
                                         topStart = 16.dp,
                                         topEnd = 16.dp,
-                                        bottomStart = if (isMe) 16.dp else 4.dp,
-                                        bottomEnd = if (isMe) 4.dp else 16.dp
+                                        bottomStart = if (isOutgoing) 16.dp else 4.dp,
+                                        bottomEnd = if (isOutgoing) 4.dp else 16.dp
                                     ),
-                                    color = if (isMe) Color.Transparent else MaterialTheme.colorScheme.surface,
-                                    border = if (isMe) null else BorderStroke(1.dp, sem.line)
+                                    color = if (isOutgoing) Color.Transparent else MaterialTheme.colorScheme.surface,
+                                    border = if (isOutgoing) null else BorderStroke(1.dp, sem.line)
                                 ) {
                                     Box(
-                                        modifier = (if (isMe) {
+                                        modifier = (if (isOutgoing) {
                                             Modifier.background(
                                                 Brush.linearGradient(
                                                     listOf(MaterialTheme.colorScheme.primary, sem.seaGradientEnd)
@@ -314,18 +456,38 @@ fun WalkerChatSheet(
                                         } else Modifier)
                                             .padding(horizontal = 13.dp, vertical = 9.dp)
                                     ) {
-                                        Column {
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                text = senderLabel,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = if (isOutgoing) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.primary,
+                                                fontSize = 10.sp
+                                            )
                                             Text(
                                                 text = msg.text,
                                                 style = MaterialTheme.typography.bodyMedium,
-                                                color = if (isMe) Color.White else MaterialTheme.colorScheme.onSurface
+                                                color = if (isOutgoing) Color.White else MaterialTheme.colorScheme.onSurface
                                             )
-                                            Text(
-                                                text = PaseaFormat.timeHm(msg.atMs),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = if (isMe) Color.White.copy(alpha = 0.78f) else sem.inkMuted,
-                                                fontSize = 10.sp
-                                            )
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Text(
+                                                    text = PaseaFormat.timeHm(msg.atMs),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = if (isOutgoing) Color.White.copy(alpha = 0.78f) else sem.inkMuted,
+                                                    fontSize = 10.sp
+                                                )
+                                                if (isOutgoing) {
+                                                    Icon(
+                                                        imageVector = if (msg.createdAt != null) Icons.Rounded.DoneAll else Icons.Rounded.Schedule,
+                                                        contentDescription = if (msg.createdAt != null) "Sincronizado" else "Enviando",
+                                                        tint = Color.White.copy(alpha = 0.82f),
+                                                        modifier = Modifier.size(12.dp)
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -334,7 +496,25 @@ fun WalkerChatSheet(
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
+
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                quickReplies.forEachIndexed { idx, chipText ->
+                    FilterChip(
+                        selected = false,
+                        onClick = { onSend(chipText) },
+                        label = { Text(chipText, style = MaterialTheme.typography.labelSmall) },
+                        modifier = Modifier.testTag("chat_quick_reply_$idx")
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -343,8 +523,20 @@ fun WalkerChatSheet(
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { if (it.length <= 200) draft = it },
-                    placeholder = { Text("Escribe un mensaje...") },
+                    placeholder = {
+                        Text(if (isWalkerConsole) "Escribe como paseador..." else "Escribe un mensaje...")
+                    },
+                    shape = RoundedCornerShape(24.dp),
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(
+                        onSend = {
+                            if (draft.isNotBlank()) {
+                                onSend(draft)
+                                draft = ""
+                            }
+                        }
+                    ),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("chat_input")
@@ -356,6 +548,8 @@ fun WalkerChatSheet(
                             draft = ""
                         }
                     },
+                    enabled = draft.isNotBlank(),
+                    shape = CircleShape,
                     modifier = Modifier
                         .height(52.dp)
                         .testTag("chat_send_button"),
@@ -415,6 +609,8 @@ fun ClientDetailDialog(
     employees: List<Employee>,
     walks: List<Walk>,
     onEdit: () -> Unit,
+    onScheduleWalk: () -> Unit,
+    onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sem = LocalPaseaColors.current
@@ -426,11 +622,13 @@ fun ClientDetailDialog(
     val doneAll = petWalks.count { it.status == "done" }
     val rev = PaseaCatalog.planRevenueOf(pet)
     val walker = employees.firstOrNull { it.id == PaseaFormat.autoAssignWalkerId(pet, employees) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(22.dp),
             color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, sem.line),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -503,7 +701,7 @@ fun ClientDetailDialog(
                 if (pet.phone.isNotBlank()) FactRow("Teléfono", pet.phone)
                 if (pet.email.isNotBlank()) FactRow("Email", pet.email)
                 if (pet.notes.isNotBlank()) FactRow("Cuidados", pet.notes)
-                if (walker != null) FactRow("Paseador", walker.name)
+                if (walker != null) FactRow("Paseador sugerido", walker.name)
 
                 if (petWalks.isNotEmpty()) {
                     Text("Últimos paseos", style = MaterialTheme.typography.titleMedium)
@@ -538,17 +736,58 @@ fun ClientDetailDialog(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedButton(onClick = onDismiss) { Text("Cerrar") }
-                    Spacer(Modifier.width(8.dp))
+                    OutlinedButton(
+                        onClick = onScheduleWalk,
+                        modifier = Modifier.weight(1f).testTag("client_detail_assign_walk_button")
+                    ) {
+                        Icon(Icons.Rounded.DirectionsWalk, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Asignar paseo")
+                    }
                     Button(
                         onClick = onEdit,
-                        modifier = Modifier.testTag("client_detail_edit_button")
+                        modifier = Modifier.weight(1f).testTag("client_detail_edit_button")
                     ) { Text("Editar cliente") }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    TextButton(
+                        onClick = { showDeleteConfirm = true },
+                        colors = ButtonDefaults.textButtonColors(contentColor = sem.danger),
+                        modifier = Modifier.testTag("client_detail_delete_button")
+                    ) {
+                        Icon(Icons.Rounded.Delete, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Eliminar cliente")
+                    }
+                    TextButton(onClick = onDismiss) { Text("Cerrar") }
                 }
             }
         }
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Eliminar cliente") },
+            text = { Text("¿Eliminar a ${pet.ownerName} (${pet.name})? Esta acción quita la ficha de cliente.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDelete()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = sem.danger)
+                ) { Text("Eliminar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancelar") }
+            }
+        )
     }
 }
 
@@ -623,8 +862,9 @@ fun ClientFormDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(22.dp),
             color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, sem.line),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -774,6 +1014,7 @@ fun ClientFormDialog(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EmployeeFormDialog(
     existing: Employee?,
@@ -784,24 +1025,48 @@ fun EmployeeFormDialog(
         city: String,
         rating: Double,
         zonesCsv: String,
-        photo: String
+        notes: String,
+        photo: String,
+        policeVerified: Boolean,
+        canineFirstAidCertified: Boolean
     ) -> Unit,
+    onDelete: ((Employee) -> Unit)? = null,
     onError: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val sem = LocalPaseaColors.current
     var name by remember(existing) { mutableStateOf(existing?.name ?: "") }
     var phone by remember(existing) { mutableStateOf(existing?.phone ?: "") }
-    var city by remember(existing) { mutableStateOf(existing?.city ?: "Atlántico") }
+    var city by remember(existing) {
+        mutableStateOf(
+            existing?.city?.takeIf { c -> PaseaCatalog.CITIES.any { it.group == c } }
+                ?: PaseaCatalog.CITIES.first().group
+        )
+    }
     var rating by remember(existing) { mutableStateOf((existing?.rating ?: 5.0).toString()) }
-    var zonesCsv by remember(existing) { mutableStateOf(existing?.zones?.joinToString(", ") ?: "Barranquilla · Norte") }
+    var selectedZones by remember(existing) {
+        mutableStateOf(existing?.zones?.ifEmpty { listOf("Barranquilla · Norte") } ?: listOf("Barranquilla · Norte"))
+    }
+    var customRoutesText by remember(existing) {
+        val customOnly = existing?.zones.orEmpty().filterNot { PaseaCatalog.ALL_ZONES.contains(it) }
+        mutableStateOf(customOnly.joinToString(", "))
+    }
+    var notes by remember(existing) { mutableStateOf(existing?.notes ?: "") }
     var photo by remember(existing) { mutableStateOf(existing?.photo ?: "") }
+    var policeVerified by remember(existing) { mutableStateOf(existing?.policeVerified ?: true) }
+    var canineFirstAidCertified by remember(existing) { mutableStateOf(existing?.canineFirstAidCertified ?: true) }
     var validationErr by remember { mutableStateOf<String?>(null) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+
+    val cityZones = remember(city) {
+        PaseaCatalog.CITIES.firstOrNull { it.group == city }?.zones.orEmpty()
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(22.dp),
             color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, sem.line),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -816,7 +1081,7 @@ fun EmployeeFormDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        if (existing != null) "Editar empleado" else "Nuevo empleado",
+                        if (existing != null) "Editar trabajador y rutas" else "Nuevo trabajador",
                         style = MaterialTheme.typography.titleLarge
                     )
                     IconButton(onClick = onDismiss) {
@@ -846,11 +1111,11 @@ fun EmployeeFormDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = city,
-                        onValueChange = { if (it.length <= 40) city = it },
-                        label = { Text("Ciudad") },
-                        singleLine = true,
+                    SimpleDropdownField(
+                        label = "Ciudad base",
+                        selected = city,
+                        options = PaseaCatalog.CITIES.map { it.group to it.group },
+                        onSelected = { city = it },
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
@@ -859,18 +1124,117 @@ fun EmployeeFormDialog(
                         label = { Text("Calif. (0-5)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
-                        modifier = Modifier.weight(0.75f)
+                        modifier = Modifier.weight(0.65f)
                     )
                 }
+
+                Text(
+                    "Rutas y zonas asignadas (${city})",
+                    style = MaterialTheme.typography.labelLarge
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    cityZones.forEach { z ->
+                        val isPicked = selectedZones.contains(z)
+                        FilterChip(
+                            selected = isPicked,
+                            onClick = {
+                                selectedZones = if (isPicked) selectedZones - z else selectedZones + z
+                            },
+                            label = { Text(z.substringAfter(" · "), style = MaterialTheme.typography.labelSmall) }
+                        )
+                    }
+                }
                 OutlinedTextField(
-                    value = zonesCsv,
-                    onValueChange = { if (it.length <= 500) zonesCsv = it },
-                    label = { Text("Zonas (separadas por coma)") },
-                    placeholder = { Text("Bogotá · Chapinero, Bogotá · Usaquén") },
+                    value = customRoutesText,
+                    onValueChange = { if (it.length <= 300) customRoutesText = it },
+                    label = { Text("Rutas adicionales (separadas por coma)") },
+                    placeholder = { Text("Ej.: Ruta Parque Venezuela, Turno AM") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("employee_form_custom_routes")
+                )
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { if (it.length <= 200) notes = it },
+                    label = { Text("Indicaciones de ruta / horario") },
+                    placeholder = { Text("Ej.: Prioriza turno 6-8 AM y perros grandes") },
                     minLines = 2,
                     maxLines = 3,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().testTag("employee_form_notes")
                 )
+
+                Text(
+                    "Credenciales y certificaciones",
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = sem.surfaceElevated,
+                    border = BorderStroke(1.dp, sem.line)
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { policeVerified = !policeVerified }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.VerifiedUser,
+                                contentDescription = null,
+                                tint = if (policeVerified) sem.ok else sem.inkMuted,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Antecedentes policiales verificados", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "Certificado judicial y validación de identidad",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = sem.inkMuted
+                                )
+                            }
+                            Switch(
+                                checked = policeVerified,
+                                onCheckedChange = { policeVerified = it },
+                                modifier = Modifier.testTag("employee_form_police_switch")
+                            )
+                        }
+                        HorizontalDivider(color = sem.line)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { canineFirstAidCertified = !canineFirstAidCertified }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MedicalServices,
+                                contentDescription = null,
+                                tint = if (canineFirstAidCertified) MaterialTheme.colorScheme.primary else sem.inkMuted,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Primeros auxilios caninos", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "Certificado vigente en atención canina de emergencia",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = sem.inkMuted
+                                )
+                            }
+                            Switch(
+                                checked = canineFirstAidCertified,
+                                onCheckedChange = { canineFirstAidCertified = it },
+                                modifier = Modifier.testTag("employee_form_first_aid_switch")
+                            )
+                        }
+                    }
+                }
+
                 if (!validationErr.isNullOrBlank()) {
                     Text(validationErr!!, style = MaterialTheme.typography.bodySmall, color = sem.danger)
                 }
@@ -886,24 +1250,312 @@ fun EmployeeFormDialog(
                                 validationErr = "Escribe el nombre completo"
                             } else {
                                 validationErr = null
+                                val combinedZones = (selectedZones + customRoutesText.split(",")
+                                    .map { it.trim() }
+                                    .filter { it.isNotEmpty() })
+                                    .distinct()
                                 onSave(
                                     existing,
                                     name,
                                     phone,
                                     city,
                                     (rating.toDoubleOrNull() ?: 5.0).coerceIn(0.0, 5.0),
-                                    zonesCsv,
-                                    photo
+                                    combinedZones.joinToString(", "),
+                                    notes,
+                                    photo,
+                                    policeVerified,
+                                    canineFirstAidCertified
                                 )
                             }
                         },
                         modifier = Modifier.testTag("employee_form_save")
                     ) {
-                        Text(if (existing != null) "Guardar cambios" else "Registrar empleado")
+                        Text(if (existing != null) "Guardar cambios" else "Registrar trabajador")
+                    }
+                }
+                if (existing != null && onDelete != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Start
+                    ) {
+                        TextButton(
+                            onClick = { showDeleteConfirm = true },
+                            colors = ButtonDefaults.textButtonColors(contentColor = sem.danger),
+                            modifier = Modifier.testTag("employee_form_delete")
+                        ) {
+                            Icon(Icons.Rounded.Delete, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Eliminar trabajador")
+                        }
                     }
                 }
             }
         }
+    }
+
+    if (showDeleteConfirm && existing != null && onDelete != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Eliminar trabajador") },
+            text = { Text("¿Eliminar a ${existing.name} del equipo de paseadores?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDelete(existing)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = sem.danger)
+                ) { Text("Eliminar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancelar") }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AdminWalkFormDialog(
+    existingWalk: Walk?,
+    prefillPetId: String?,
+    pets: List<Pet>,
+    employees: List<Employee>,
+    onSave: (
+        existingWalk: Walk?,
+        petId: String,
+        walkerId: String?,
+        date: String,
+        slotId: String,
+        status: String,
+        notes: String
+    ) -> Unit,
+    onDelete: ((Walk) -> Unit)? = null,
+    onDismiss: () -> Unit
+) {
+    val sem = LocalPaseaColors.current
+    val initialPetId = existingWalk?.petId ?: prefillPetId ?: pets.firstOrNull()?.id.orEmpty()
+    var petId by remember(existingWalk, prefillPetId, pets) { mutableStateOf(initialPetId) }
+    val selectedPet = pets.firstOrNull { it.id == petId }
+    val defaultWalker = existingWalk?.walkerId
+        ?: PaseaFormat.autoAssignWalkerId(selectedPet, employees)
+        ?: ""
+    var walkerId by remember(existingWalk, petId) { mutableStateOf(defaultWalker) }
+    var date by remember(existingWalk) { mutableStateOf(existingWalk?.date ?: PaseaFormat.todayYmd()) }
+    var slotId by remember(existingWalk) { mutableStateOf(existingWalk?.slot ?: PaseaCatalog.SLOTS.first().id) }
+    var status by remember(existingWalk) { mutableStateOf(existingWalk?.status ?: "scheduled") }
+    var notes by remember(existingWalk) { mutableStateOf(existingWalk?.notes ?: "") }
+    var showDatePicker by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var validationErr by remember { mutableStateOf<String?>(null) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, sem.line),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (existingWalk != null) "Asignar / editar ruta" else "Asignar paseo y ruta",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Cerrar")
+                    }
+                }
+
+                if (pets.isEmpty()) {
+                    Text(
+                        "Primero agrega al menos un cliente o mascota para poder asignar paseos.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = sem.inkMuted
+                    )
+                    OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                        Text("Entendido")
+                    }
+                } else {
+                    SimpleDropdownField(
+                        label = "Cliente y mascota *",
+                        selected = petId,
+                        options = pets.map { p -> p.id to "${p.name} · ${p.ownerName} (${p.zone.ifBlank { p.city }})" },
+                        onSelected = { newPetId ->
+                            petId = newPetId
+                            if (existingWalk == null) {
+                                val nextPet = pets.firstOrNull { it.id == newPetId }
+                                walkerId = PaseaFormat.autoAssignWalkerId(nextPet, employees).orEmpty()
+                            }
+                        },
+                        testTag = "admin_walk_pet_dropdown"
+                    )
+
+                    SimpleDropdownField(
+                        label = "Trabajador / paseador asignado",
+                        selected = walkerId,
+                        options = listOf("" to "Sin asignar") + employees.map { e ->
+                            val activeLabel = if (e.status == "active") "" else " (inactivo)"
+                            val zonesHint = if (e.zones.isNotEmpty()) " · ${e.zones.first()}" else ""
+                            e.id to "${e.name}$activeLabel$zonesHint"
+                        },
+                        onSelected = { walkerId = it },
+                        testTag = "admin_walk_walker_dropdown"
+                    )
+
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        OutlinedTextField(
+                            value = PaseaFormat.fmtLong(date),
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Fecha del paseo") },
+                            trailingIcon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = "Elegir fecha") },
+                            modifier = Modifier.fillMaxWidth().testTag("admin_walk_date_field")
+                        )
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clickable { showDatePicker = true }
+                        )
+                    }
+
+                    SimpleDropdownField(
+                        label = "Horario",
+                        selected = slotId,
+                        options = PaseaCatalog.SLOTS.map { it.id to it.label },
+                        onSelected = { slotId = it },
+                        testTag = "admin_walk_slot_dropdown"
+                    )
+
+                    SimpleDropdownField(
+                        label = "Estado",
+                        selected = status,
+                        options = listOf(
+                            "scheduled" to "Programado",
+                            "active" to "En curso",
+                            "done" to "Completado",
+                            "cancelled" to "Cancelado"
+                        ),
+                        onSelected = { status = it },
+                        testTag = "admin_walk_status_dropdown"
+                    )
+
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = { if (it.length <= 300) notes = it },
+                        label = { Text("Ruta / punto de recogida / indicaciones") },
+                        placeholder = { Text("Ej.: Recoger en portería, ruta Parque del Country") },
+                        minLines = 2,
+                        maxLines = 3,
+                        modifier = Modifier.fillMaxWidth().testTag("admin_walk_notes_input")
+                    )
+
+                    if (!validationErr.isNullOrBlank()) {
+                        Text(validationErr!!, style = MaterialTheme.typography.bodySmall, color = sem.danger)
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        OutlinedButton(onClick = onDismiss) { Text("Cancelar") }
+                        Spacer(Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                if (petId.isBlank()) {
+                                    validationErr = "Selecciona un cliente"
+                                } else {
+                                    validationErr = null
+                                    onSave(existingWalk, petId, walkerId.ifBlank { null }, date, slotId, status, notes)
+                                }
+                            },
+                            modifier = Modifier.testTag("admin_walk_save_button")
+                        ) {
+                            Text(if (existingWalk != null) "Guardar ruta" else "Asignar paseo")
+                        }
+                    }
+
+                    if (existingWalk != null && onDelete != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Start
+                        ) {
+                            TextButton(
+                                onClick = { showDeleteConfirm = true },
+                                colors = ButtonDefaults.textButtonColors(contentColor = sem.danger),
+                                modifier = Modifier.testTag("admin_walk_delete_button")
+                            ) {
+                                Icon(Icons.Rounded.Delete, null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Eliminar paseo")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showDatePicker) {
+        val parts = date.split("-")
+        val initialUtc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+            clear()
+            set(
+                parts.getOrNull(0)?.toIntOrNull() ?: 2026,
+                (parts.getOrNull(1)?.toIntOrNull() ?: 1) - 1,
+                parts.getOrNull(2)?.toIntOrNull() ?: 1,
+                0, 0, 0
+            )
+        }.timeInMillis
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialUtc)
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = millis }
+                            date = "${cal.get(Calendar.YEAR)}-${PaseaFormat.pad2(cal.get(Calendar.MONTH) + 1)}-${PaseaFormat.pad2(cal.get(Calendar.DAY_OF_MONTH))}"
+                        }
+                        showDatePicker = false
+                    }
+                ) { Text("Elegir") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("Cancelar") }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+
+    if (showDeleteConfirm && existingWalk != null && onDelete != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Eliminar paseo") },
+            text = { Text("¿Seguro que quieres eliminar este paseo programado?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDelete(existingWalk)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = sem.danger)
+                ) { Text("Eliminar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancelar") }
+            }
+        )
     }
 }
 
@@ -924,6 +1576,7 @@ fun SimpleDropdownField(
             onValueChange = {},
             readOnly = true,
             label = { Text(label) },
+            shape = RoundedCornerShape(14.dp),
             trailingIcon = { Icon(Icons.Rounded.ExpandMore, contentDescription = null) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -936,8 +1589,25 @@ fun SimpleDropdownField(
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { (value, text) ->
+                val isSelected = value == selected
                 DropdownMenuItem(
-                    text = { Text(text) },
+                    text = {
+                        Text(
+                            text = text,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        )
+                    },
+                    trailingIcon = if (isSelected) {
+                        {
+                            Icon(
+                                Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    } else null,
                     onClick = {
                         onSelected(value)
                         expanded = false

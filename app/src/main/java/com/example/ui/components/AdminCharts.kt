@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -419,7 +420,8 @@ fun WalkerPerformanceInteractiveChartCard(
                     color = sem.inkMuted
                 )
             }
-            StatusBadge("${walkers.size} activos", BadgeTone.SUN)
+            val activeWalkersCount = walkers.count { it.employee.status == "active" }
+            StatusBadge("$activeWalkersCount activos", BadgeTone.SUN)
         }
 
         Spacer(Modifier.height(10.dp))
@@ -1157,6 +1159,7 @@ private fun ChartModeChip(
     val sem = LocalPaseaColors.current
     Surface(
         modifier = Modifier
+            .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(99.dp))
             .clickable(onClick = onClick)
             .testTag(testTag),

@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CloudDone
@@ -81,6 +82,7 @@ import com.example.ui.components.SmartAvatar
 import com.example.ui.components.SmartPhotoContent
 import com.example.ui.components.StatusBadge
 import com.example.ui.components.WalkerPerformanceInteractiveChartCard
+import com.example.ui.components.WalkerTrustBadges
 import com.example.ui.theme.LocalPaseaColors
 import java.util.Calendar
 import java.util.Locale
@@ -142,6 +144,10 @@ fun AdminDashboardScreen(
     onNavigateAdminTab: (AdminTab) -> Unit,
     onNewEmployee: () -> Unit,
     onNewClient: () -> Unit,
+    onNewWalk: () -> Unit,
+    onEditWalk: (Walk) -> Unit,
+    onFilterUnassigned: () -> Unit,
+    onExitAdmin: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val sem = LocalPaseaColors.current
@@ -151,6 +157,12 @@ fun AdminDashboardScreen(
         .filter { (it.status == "scheduled" || it.status == "active") && it.date >= today }
         .sortedWith(compareBy<Walk> { it.date }.thenBy { it.slot })
         .take(5)
+    val unassignedCount = remember(data.walks, today) {
+        data.walks.count { it.status == "scheduled" && it.date >= today && it.walkerId.isNullOrBlank() }
+    }
+    val activeNowCount = remember(data.walks) {
+        data.walks.count { it.status == "active" }
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -158,12 +170,63 @@ fun AdminDashboardScreen(
     ) {
         BannerStrip(
             title = "Panel de administración",
-            subtitle = "${data.pets.size} clientes · ${data.employees.size} empleados",
+            subtitle = "${data.pets.size} clientes · ${data.employees.size} empleados · PIN protegido",
             isAdminAccent = true,
-            actionLabel = "Configuración",
-            actionTag = "admin_banner_config_btn",
-            onAction = { onNavigateAdminTab(AdminTab.CONFIG) }
+            actionLabel = "Salir",
+            actionTag = "admin_banner_exit_btn",
+            onAction = onExitAdmin
         )
+
+        if (unassignedCount > 0 || activeNowCount > 0) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = if (unassignedCount > 0) sem.warnBg else sem.okBg,
+                border = BorderStroke(
+                    1.dp,
+                    if (unassignedCount > 0) sem.warn.copy(alpha = 0.35f) else sem.ok.copy(alpha = 0.35f)
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (unassignedCount > 0) {
+                                "$unassignedCount ${if (unassignedCount == 1) "ruta sin paseador" else "rutas sin paseador"}"
+                            } else {
+                                "$activeNowCount ${if (activeNowCount == 1) "paseo en curso ahora" else "paseos en curso ahora"}"
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            color = if (unassignedCount > 0) sem.warn else sem.ok
+                        )
+                        Text(
+                            text = if (unassignedCount > 0) {
+                                "Asigna un paseador disponible para asegurar el servicio."
+                            } else {
+                                "Supervisa el recorrido y finalización desde Paseos."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = sem.inkMuted
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = if (unassignedCount > 0) onFilterUnassigned else { { onNavigateAdminTab(AdminTab.PASEOS) } },
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.testTag("admin_supervision_cta")
+                    ) {
+                        Text(
+                            if (unassignedCount > 0) "Asignar" else "Supervisar",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+            }
+        }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             KpiTile(
@@ -276,6 +339,7 @@ fun AdminDashboardScreen(
                         val pet = data.pets.firstOrNull { it.id == w.petId }
                         val walker = data.employees.firstOrNull { it.id == w.walkerId }
                         Surface(
+                            onClick = { onEditWalk(w) },
                             shape = RoundedCornerShape(12.dp),
                             color = sem.surfaceElevated,
                             border = BorderStroke(1.dp, sem.line)
@@ -296,7 +360,11 @@ fun AdminDashboardScreen(
                                     Spacer(Modifier.height(4.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         if (w.status == "active") StatusBadge("En curso", BadgeTone.LIVE)
-                                        StatusBadge(walker?.name ?: "Por asignar", BadgeTone.NEUTRAL)
+                                        if (walker != null) {
+                                            StatusBadge(walker.name, BadgeTone.NEUTRAL)
+                                        } else {
+                                            StatusBadge("Sin paseador · Asignar", BadgeTone.WARN)
+                                        }
                                     }
                                 }
                             }
@@ -314,15 +382,20 @@ fun AdminDashboardScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Button(onClick = onNewClient, modifier = Modifier.testTag("quick_new_client_btn")) {
+                    Icon(Icons.Rounded.Add, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Agregar cliente")
+                }
                 Button(onClick = onNewEmployee, modifier = Modifier.testTag("quick_new_emp_btn")) {
                     Icon(Icons.Rounded.Add, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Nuevo empleado")
+                    Text("Agregar trabajador")
                 }
-                OutlinedButton(onClick = onNewClient, modifier = Modifier.testTag("quick_new_client_btn")) {
+                OutlinedButton(onClick = onNewWalk, modifier = Modifier.testTag("quick_new_walk_btn")) {
                     Icon(Icons.Rounded.Add, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Nuevo cliente")
+                    Text("Asignar ruta / paseo")
                 }
                 OutlinedButton(onClick = { onNavigateAdminTab(AdminTab.PASEOS) }) {
                     Text("Ver paseos")
@@ -377,6 +450,7 @@ fun AdminClientsScreen(
             onValueChange = onSearchChanged,
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
             placeholder = { Text("Buscar por nombre, dueño, raza, dirección...") },
+            shape = RoundedCornerShape(14.dp),
             singleLine = true,
             modifier = Modifier.fillMaxWidth().testTag("admin_client_search")
         )
@@ -443,17 +517,20 @@ fun AdminClientsScreen(
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    Row(
+                    @OptIn(ExperimentalLayoutApi::class)
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         OutlinedButton(
                             onClick = { onViewClient(p) },
+                            shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                         ) { Text("Ver") }
-                        Spacer(Modifier.width(8.dp))
                         OutlinedButton(
                             onClick = { onEditClient(p) },
+                            shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                         ) { Text("Editar") }
                     }
@@ -469,6 +546,7 @@ fun AdminEmployeesScreen(
     onNewEmployee: () -> Unit,
     onEditEmployee: (Employee) -> Unit,
     onToggleEmployee: (Employee) -> Unit,
+    onViewWalkerWalks: (Employee) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val sem = LocalPaseaColors.current
@@ -477,7 +555,7 @@ fun AdminEmployeesScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         BannerStrip(
-            title = "Empleados",
+            title = "Trabajadores y rutas",
             subtitle = "${data.employees.count { it.status == "active" }} activos · ${data.employees.size} en total",
             isAdminAccent = true,
             actionLabel = "+ Nuevo",
@@ -487,11 +565,14 @@ fun AdminEmployeesScreen(
 
         if (data.employees.isEmpty()) {
             PaseaCard {
-                Text("Sin empleados registrados.", style = MaterialTheme.typography.bodyMedium, color = sem.inkMuted)
+                Text("Sin trabajadores registrados.", style = MaterialTheme.typography.bodyMedium, color = sem.inkMuted)
             }
         } else {
             data.employees.forEach { emp ->
                 val doneWalks = data.walks.count { it.walkerId == emp.id && it.status == "done" }
+                val assignedWalks = data.walks.count {
+                    it.walkerId == emp.id && (it.status == "scheduled" || it.status == "active")
+                }
                 PaseaCard(contentPadding = PaddingValues(14.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -505,6 +586,25 @@ fun AdminEmployeesScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = sem.inkMuted
                             )
+                            if (emp.zones.isNotEmpty()) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    "Rutas: ${emp.zones.joinToString(" · ")}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            if (emp.notes.isNotBlank()) {
+                                Text(
+                                    emp.notes,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = sem.inkMuted,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                             Spacer(Modifier.height(6.dp))
                             @OptIn(ExperimentalLayoutApi::class)
                             FlowRow(
@@ -516,25 +616,42 @@ fun AdminEmployeesScreen(
                                     if (emp.status == "active") BadgeTone.OK else BadgeTone.DANGER
                                 )
                                 StatusBadge("${String.format(Locale("es", "CO"), "%.1f", emp.rating)}★", BadgeTone.NEUTRAL)
-                                StatusBadge("$doneWalks paseos", BadgeTone.NEUTRAL)
+                                StatusBadge("$doneWalks hechos", BadgeTone.NEUTRAL)
+                                if (assignedWalks > 0) {
+                                    StatusBadge("$assignedWalks asignados", BadgeTone.SUN)
+                                }
                                 if (emp.zones.isNotEmpty()) {
-                                    StatusBadge("${emp.zones.size} zonas", BadgeTone.NEUTRAL)
+                                    StatusBadge("${emp.zones.size} rutas", BadgeTone.NEUTRAL)
                                 }
                             }
+                            Spacer(Modifier.height(6.dp))
+                            WalkerTrustBadges(
+                                policeVerified = emp.policeVerified,
+                                canineFirstAidCertified = emp.canineFirstAidCertified,
+                                compact = true
+                            )
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    Row(
+                    @OptIn(ExperimentalLayoutApi::class)
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         OutlinedButton(
+                            onClick = { onViewWalkerWalks(emp) },
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        ) { Text("Ver paseos") }
+                        OutlinedButton(
                             onClick = { onEditEmployee(emp) },
+                            shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                        ) { Text("Editar") }
-                        Spacer(Modifier.width(8.dp))
+                        ) { Text("Rutas / Editar") }
                         OutlinedButton(
                             onClick = { onToggleEmployee(emp) },
+                            shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                         ) {
                             Text(if (emp.status == "active") "Desactivar" else "Activar")
@@ -551,14 +668,21 @@ fun AdminWalksScreen(
     data: PaseaData,
     uiState: NavigationAndModalState,
     onFilterChanged: (status: String?, walker: String?) -> Unit,
+    onNewWalk: () -> Unit,
+    onEditWalk: (Walk) -> Unit,
     onStartWalk: (Walk) -> Unit,
     onFinishWalk: (String) -> Unit,
+    onChatWalk: (Walk) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val sem = LocalPaseaColors.current
     val filtered = data.walks.filter { w ->
         val matchStatus = uiState.walkStatusFilter.isBlank() || w.status == uiState.walkStatusFilter
-        val matchWalker = uiState.walkWalkerFilter.isBlank() || w.walkerId == uiState.walkWalkerFilter
+        val matchWalker = when (uiState.walkWalkerFilter) {
+            "" -> true
+            "__unassigned__" -> w.walkerId.isNullOrBlank()
+            else -> w.walkerId == uiState.walkWalkerFilter
+        }
         matchStatus && matchWalker
     }.sortedWith(compareByDescending<Walk> { it.date }.thenByDescending { it.slot })
 
@@ -567,9 +691,12 @@ fun AdminWalksScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         BannerStrip(
-            title = "Paseos",
+            title = "Paseos y rutas",
             subtitle = "${data.walks.size} total · ${data.walks.count { it.status == "active" }} en curso",
-            isAdminAccent = true
+            isAdminAccent = true,
+            actionLabel = "+ Asignar",
+            actionTag = "admin_new_walk_btn",
+            onAction = onNewWalk
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SimpleDropdownField(
@@ -588,7 +715,10 @@ fun AdminWalksScreen(
             SimpleDropdownField(
                 label = "Paseador",
                 selected = uiState.walkWalkerFilter,
-                options = listOf("" to "Todos") + data.employees.map { it.id to it.name },
+                options = listOf(
+                    "" to "Todos",
+                    "__unassigned__" to "Sin paseador"
+                ) + data.employees.map { it.id to it.name },
                 onSelected = { onFilterChanged(null, it) },
                 modifier = Modifier.weight(1f)
             )
@@ -609,12 +739,29 @@ fun AdminWalksScreen(
                     ) {
                         DateBadgeBox(w.date)
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(pet?.name ?: "Mascota", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "${pet?.name ?: "Mascota"} · ${pet?.ownerName ?: "Cliente"}",
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                             Text(
                                 "${walker?.name ?: "Sin asignar"} · ${PaseaCatalog.slotLabel(w.slot)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = sem.inkMuted
                             )
+                            if (pet?.zone?.isNotBlank() == true || w.notes.isNotBlank()) {
+                                Text(
+                                    listOfNotNull(
+                                        pet?.zone?.takeIf { it.isNotBlank() },
+                                        w.notes.takeIf { it.isNotBlank() }
+                                    ).joinToString(" · "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                             Spacer(Modifier.height(4.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 when (w.status) {
@@ -623,22 +770,56 @@ fun AdminWalksScreen(
                                     "cancelled" -> StatusBadge("Cancelado", BadgeTone.DANGER)
                                     else -> StatusBadge("Programado", BadgeTone.NEUTRAL)
                                 }
+                                if (walker == null && w.status != "cancelled") {
+                                    StatusBadge("Sin paseador", BadgeTone.WARN)
+                                }
                                 if (w.rating > 0) StatusBadge("★".repeat(w.rating.toInt()), BadgeTone.SUN)
                             }
                         }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    @OptIn(ExperimentalLayoutApi::class)
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (w.status == "active" || w.status == "scheduled") {
+                            OutlinedButton(
+                                onClick = { onChatWalk(w) },
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier.testTag("admin_walk_chat_${w.id}")
+                            ) {
+                                Icon(Icons.AutoMirrored.Rounded.Chat, null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Chat")
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = { onEditWalk(w) },
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        ) { Text("Reasignar / Editar") }
                         when (w.status) {
-                            "scheduled" -> Button(
-                                onClick = { onStartWalk(w) },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                            ) { Text("Iniciar") }
-                            "active" -> Button(
-                                onClick = { onFinishWalk(w.id) },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = sem.sun,
-                                    contentColor = sem.sunInk
-                                ),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                            ) { Text("Finalizar") }
+                            "scheduled" -> {
+                                Button(
+                                    onClick = { onStartWalk(w) },
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                                ) { Text("Iniciar") }
+                            }
+                            "active" -> {
+                                Button(
+                                    onClick = { onFinishWalk(w.id) },
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = sem.sun,
+                                        contentColor = sem.sunInk
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                                ) { Text("Finalizar") }
+                            }
                         }
                     }
                 }
@@ -711,8 +892,12 @@ fun AdminPhotosScreen(
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
                                         .fillMaxWidth()
-                                        .background(Color.Black.copy(alpha = 0.55f))
-                                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                                        .background(
+                                            Brush.verticalGradient(
+                                                listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f))
+                                            )
+                                        )
+                                        .padding(horizontal = 8.dp, vertical = 6.dp)
                                 ) {
                                     Text(
                                         "$petName · ${date.drop(5)}",
